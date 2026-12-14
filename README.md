@@ -26,3 +26,11 @@ open('../index.html','w').write(s.replace('/*__DATA__*/null',d))
 PY
 ```
 `src/content*.py` hold the questions, `src/lessons_*.py` the class notes (run through `src/lesson_engine.py`, which executes every SQL and pandas example so the outputs shown are real), `src/plans.txt` the step plans. `tests/` has the Pyodide and browser checks.
+
+
+## Checker rules (Step 0-2 hardening)
+- Column names must match the prompt (case-insensitive) unless the question is marked alias-free.
+- Rows are compared as a multiset (duplicates count). Numbers match within a per-question tolerance: 1e-6, or half a unit of the rounding the reference uses.
+- 59 SQL/pandas questions also run your code on a hidden dataset (same tables, extra seeded rows with NULLs, ties, duplicates). A hardcoded answer passes the sample rows but fails the hidden ones.
+- Float comparisons against decimal literals are linted out of the references (`python3 tools/lint_float.py`).
+- Regression harness: `python3 tools/verify.py` drives the real app in headless Chromium, checks every reference, then runs adversarial tests.

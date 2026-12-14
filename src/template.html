@@ -279,8 +279,20 @@ function tableHtml(cols, rows, limit){
   const r = limit ? rows.slice(0,limit) : rows;
   return `<div class="tw"><table class="t"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.map(row=>`<tr>${row.map(cell).join('')}</tr>`).join('')}</tbody></table></div>` + (limit && rows.length>limit ? `<div class="muted">${rows.length-limit} more rows</div>` : '');
 }
-function nv(v){ if(v===null||v===undefined) return null; if(typeof v==='boolean') return v?1:0; if(typeof v==='number') return Number.isNaN(v)?null:Math.round(v*100)/100; const s=String(v).trim(); return s; }
+function nv(v){ if(v===null||v===undefined) return null; if(typeof v==='boolean') return v?1:0; if(typeof v==='number') return Number.isNaN(v)?null:v; const s=String(v).trim(); return s; }
 function nrows(rows, ordered){ const r=rows.map(x=>x.map(nv)); return ordered ? r : r.sort((a,b)=>{const x=JSON.stringify(a),y=JSON.stringify(b);return x<y?-1:x>y?1:0;}); }
+/* numbers match within the question's tolerance (default 1e-6; half a unit of the rounding the reference uses); rows are compared as a multiset so duplicates count */
+function cellEq(x,y,tol){ if(x===null||y===null) return x===y; if(typeof x==='number'&&typeof y==='number') return Math.abs(x-y)<=tol; return x===y; }
+function rowEq(a,b,tol){ return a.length===b.length && a.every((v,i)=>cellEq(v,b[i],tol)); }
+function multisetDiff(got, exp, tol){
+  const step=Math.max(tol*2,1e-9), key=r=>JSON.stringify(r.map(v=>typeof v==='number'?Math.round(v/step):v));
+  const cnt=new Map(); exp.forEach(r=>{ const k=key(r); cnt.set(k,(cnt.get(k)||0)+1); });
+  let extra=[]; got.forEach(r=>{ const k=key(r), c=cnt.get(k)||0; if(c>0) cnt.set(k,c-1); else extra.push(r); });
+  let missing=[]; exp.forEach(r=>{ const k=key(r), c=cnt.get(k)||0; if(c>0){ cnt.set(k,c-1); missing.push(r); } });
+  /* a value sitting right on a bucket edge: pair leftovers by direct comparison */
+  if(missing.length&&extra.length&&missing.length*extra.length<=250000){ extra=extra.filter(g=>{ const i=missing.findIndex(m=>rowEq(g,m,tol)); if(i>=0){ missing.splice(i,1); return false; } return true; }); }
+  return {missing, extra};
+}
 const q_by_id = id => Q.find(q=>q.id===id);
 function hashFor(id){ return id.toLowerCase(); }
 function qDefaultMode(q){ return q.modes?q.modes[0]: q.part==='O' ? 'predict' : q.part==='A' ? 'sql' : q.part==='D' ? 'case' : 'python'; }
@@ -369,7 +381,7 @@ function ensurePy(pkgs){
   }
   return e.p.then(async py=>{ for(const p of (pkgs||[])){ if(!e.pk[p]){ chip('#chipPy','','Python: loading '+p); await py.loadPackage(p); e.pk[p]=1; chip('#chipPy','ready','Python: ready'); } } return py; });
 }
-async function runSql(q, code){
+async function runSql(q, code, over){
   const SQL = await ensureSql();
   const db = new SQL.Database();
   try{
@@ -378,7 +390,7 @@ async function runSql(q, code){
       db.run(`CREATE TABLE ${n} (${t.cols.map(c=>c.name+' '+c.type).join(', ')})`);
       if(t.gen_sql){ db.run(t.gen_sql); continue; }
       const st=db.prepare(`INSERT INTO ${n} VALUES (${t.cols.map(()=>'?').join(',')})`);
-      t.rows.forEach(r=>st.run(r)); st.free();
+      (over&&over[n]||t.rows).forEach(r=>st.run(r)); st.free();
     }
     if(q.setup_sql) db.run(q.setup_sql);
     const pf=q.perf; let perfFixed=null;
@@ -419,9 +431,9 @@ async function runPg(q, code){
   }catch(e){ return {error:String(e.message||e)}; }
   finally{ try{ await db.close(); }catch(_){} }
 }
-async function runPandas(q, code){
+async function runPandas(q, code, over){
   const py = await ensurePy(['numpy','pandas']);
-  const spec={}; q.tables.forEach(n=>{ const t=D.tables[n]; spec[n]=t.gen_py?{gen:t.gen_py}:{cols:t.cols.map(c=>c.name), rows:t.rows}; });
+  const spec={}; q.tables.forEach(n=>{ const t=D.tables[n]; spec[n]=t.gen_py?{gen:t.gen_py}:{cols:t.cols.map(c=>c.name), rows:(over&&over[n])||t.rows}; });
   const out = py.globals.get('_run_pd')(code, JSON.stringify(spec));
   return JSON.parse(out);
 }
@@ -433,19 +445,20 @@ async function runPython(q, code, noTests){
 }
 
 /* ---------- compare ---------- */
-function compare(q, got){
+function compare(q, got, expOverride, label){
   if(got.error) return {ok:false, title:'Your code raised an error', body:`<pre class="mono">${esc(got.error)}</pre>`};
-  const exp=q.expected; const probs=[];
+  const exp=expOverride||q.expected; const probs=[]; const tol=q.tol||1e-6;
   if(got.cols.length!==exp.cols.length) probs.push(`Expected ${exp.cols.length} column(s) (${exp.cols.join(', ')}), got ${got.cols.length} (${got.cols.join(', ')}).`);
+  else if(!q.alias_free && q.kind!=='predict' && got.cols.some((c,i)=>String(c).toLowerCase()!==String(exp.cols[i]).toLowerCase())) probs.push(`Column names must match the prompt (case does not matter). Expected: ${exp.cols.join(', ')}. Got: ${got.cols.join(', ')}. Use AS or rename().`);
   const a=nrows(got.rows,q.ordered), b=nrows(exp.rows,q.ordered);
   if(a.length!==b.length) probs.push(`Expected ${b.length} row(s), got ${a.length}.`);
-  const sa=new Set(a.map(r=>JSON.stringify(r))), sb=new Set(b.map(r=>JSON.stringify(r)));
-  const missing=b.filter(r=>!sa.has(JSON.stringify(r))), extra=a.filter(r=>!sb.has(JSON.stringify(r)));
+  const {missing, extra}=q.ordered?{missing:[],extra:[]}:multisetDiff(a,b,tol);
+  if(q.ordered&&a.length===b.length&&!a.every((r,i)=>rowEq(r,b[i],tol))){ const d=multisetDiff(a,b,tol); if(d.missing.length||d.extra.length){ d.missing.forEach(r=>missing.push(r)); d.extra.forEach(r=>extra.push(r)); } }
   if(missing.length) probs.push('Missing rows: '+missing.slice(0,4).map(r=>JSON.stringify(r)).join(' ')+(missing.length>4?' ...':''));
   if(extra.length) probs.push('Unexpected rows: '+extra.slice(0,4).map(r=>JSON.stringify(r)).join(' ')+(extra.length>4?' ...':''));
-  if(!probs.length && q.ordered && JSON.stringify(a)!==JSON.stringify(b)) probs.push('Right rows but wrong order.');
-  if(!probs.length) return {ok:true, title:'Correct', body:`Output matches the reference (${b.length} row${b.length===1?'':'s'}, ${exp.cols.length} column${exp.cols.length===1?'':'s'}).`};
-  return {ok:false, title:'Output differs', body:'<ul>'+probs.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>'+(q.hints&&q.hints[0]?`<div class="muted">Edge-case reminder: ${esc(q.hints[0])}</div>`:'')};
+  if(!probs.length && q.ordered && !a.every((r,i)=>rowEq(r,b[i],tol))) probs.push('Right rows but wrong order.');
+  if(!probs.length) return {ok:true, title:'Correct', body:`Output matches the reference${label||''} (${b.length} row${b.length===1?'':'s'}, ${exp.cols.length} column${exp.cols.length===1?'':'s'}).`};
+  return {ok:false, title:label?'Passes the sample data, fails the hidden data':'Output differs', body:'<ul>'+probs.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>'+(q.hints&&q.hints[0]?`<div class="muted">Edge-case reminder: ${esc(q.hints[0])}</div>`:'')};
 }
 
 /* ---------- progress ---------- */
@@ -696,6 +709,11 @@ async function run(q, check){
     if(got.implicit){ setRes('<h3>Not yet</h3><div>Assign your final answer to a variable named <code>result</code>, then press Check.</div>'+tableHtml(got.cols,got.rows,20),'fail'); return; }
     const c=compare(q,got);
     let planHtmlS='';
+    if(check&&c.ok&&q.hidden&&S.mode!=='postgres'){
+      const h = S.mode==='sql' ? await runSql(q, code, q.hidden.tables) : await runPandas(q, code, q.hidden.tables);
+      if(h.error){ c.ok=false; c.title='Passes the sample data, errors on the hidden data'; c.body=`<p style="margin:0">Your code ran on the sample rows but raised an error on a second dataset with NULLs, ties and duplicates:</p><pre class="mono">${esc(h.error)}</pre>`; }
+      else { const hc=compare(q,h,q.hidden.expected,' and the hidden dataset'); if(!hc.ok){ c.ok=false; c.title=hc.title; c.body='<p style="margin:0 0 6px">The sample data is fine, but a second hidden dataset (extra rows with NULLs, ties, duplicates and boundary values) gives a different result. The hidden data uses the same tables and columns.</p>'+hc.body; } else c.body+=' It also passes a hidden dataset with NULLs, ties and duplicates.'; }
+    }
     if(q.perf&&S.mode==='sql'){
       const pf=q.perf, okP=new RegExp(pf.must,'i').test(got.plan||'') && !new RegExp(pf.forbid,'i').test(got.plan||'');
       planHtmlS=`<b style="display:block;margin-top:8px">Query plan (EXPLAIN QUERY PLAN)</b><div class="plan">${esc(got.plan||'(no plan)')}</div><div class="muted">Query time in your browser: ${got.ms.toFixed(1)} ms</div>`;
@@ -722,8 +740,7 @@ function checkPred(q){
   const exp=q.expected_sorted, ordered=q.ordered; const got=nrows(rows,ordered);
   const probs=[]; const ok1 = cnt!=='' && Number(cnt)===exp.length;
   if(!ok1) probs.push(cnt===''?'Enter a row count.':`Row count is not ${cnt}.`);
-  const se=new Set(exp.map(r=>JSON.stringify(r))), sg=new Set(got.map(r=>JSON.stringify(r)));
-  const miss=exp.filter(r=>!sg.has(JSON.stringify(r))).length, extra=got.filter(r=>!se.has(JSON.stringify(r))).length;
+  const md=multisetDiff(got,exp,q.tol||1e-6); const miss=md.missing.length, extra=md.extra.length;
   if(exp.length && !rows.length) probs.push('You did not enter any rows.');
   else { if(miss) probs.push(`${miss} expected row(s) are missing from your answer.`); if(extra) probs.push(`${extra} of your rows are not in the result.`); }
   const ok = !probs.length;
