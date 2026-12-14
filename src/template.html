@@ -225,6 +225,7 @@ textarea.ed:focus{border-color:var(--accent)}
 .lfind button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:2px 8px}
 mark.hit{background:#ffe27a;color:#111;border-radius:2px;padding:0 1px}
 mark.hit.cur{background:#ff9f43}
+body.nohint .hn{display:none!important}
 </style>
 </head>
 <body>
@@ -233,6 +234,7 @@ mark.hit.cur{background:#ff9f43}
   <div class="tabs"><button class="tab on" id="tabPractice">Practice</button><button class="tab" id="tabGuide" style="display:none">Prerequisite guide</button></div>
   <div class="spacer"></div>
   <div class="prog"><span class="muted" id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
+  <button class="ibtn" id="hintBtn" title="Hide hints, nudges and edge-case reminders (also off automatically during a mock)">Hints: on</button>
   <button class="ibtn" id="mockBtn" title="Timed mock interview">Mock interview</button>
   <button class="chip" id="mockTimer" style="display:none;cursor:pointer;font-weight:700" title="Click to end the mock"></button>
   <span class="chip" id="chipSql" title="In-browser SQLite (sql.js)">SQL: idle</span>
@@ -542,7 +544,7 @@ function compare(q, got, expOverride, label){
   if(extra.length) probs.push('Unexpected rows: '+extra.slice(0,4).map(r=>JSON.stringify(r)).join(' ')+(extra.length>4?' ...':''));
   if(!probs.length && q.ordered && !a.every((r,i)=>rowEq(r,b[i],tol))) probs.push('Right rows but wrong order.');
   if(!probs.length) return {ok:true, title:'Correct', body:`Output matches the reference${label||''} (${b.length} row${b.length===1?'':'s'}, ${exp.cols.length} column${exp.cols.length===1?'':'s'}).`};
-  return {ok:false, title:label?'Passes the sample data, fails the hidden data':'Output differs', body:'<ul>'+probs.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>'+(q.hints&&q.hints[0]?`<div class="muted">Edge-case reminder: ${esc(q.hints[0])}</div>`:'')};
+  return {ok:false, title:label?'Passes the sample data, fails the hidden data':'Output differs', body:'<ul>'+probs.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>'+(q.hints&&q.hints[0]?`<div class="muted hn">Edge-case reminder: ${esc(q.hints[0])}</div>`:'')};
 }
 
 /* ---------- progress ---------- */
@@ -649,7 +651,7 @@ function mockStart(k){
   if(m.review){ const cut=Date.now()-3*86400000; const wk=store.get('weak',{}); const due=Q.filter(q=>done[q.id]&&(sat[q.id]||0)<cut).sort((a,b)=>((wk[b.topic]||0)-(wk[a.topic]||0))||((sat[a.id]||0)-(sat[b.id]||0))).slice(0,12); if(!due.length){ toast('Nothing is due for review yet: solved questions come back after 3 days.'); return; } ids.push(...pickRandom(due,4).map(q=>q.id)); }
   else   m.spec.forEach(([part,n])=>{ const pool=Q.filter(q=>(/^[A-Z][0-9]/.test(part)?q.topic===part:q.part===part)&&!ids.includes(q.id)); const fresh=pool.filter(q=>!done[q.id]); ids.push(...pickRandom(fresh.length>=n?fresh:pool,n).map(q=>q.id)); });
   S.mock={ids,key:k,start:Date.now(),end:Date.now()+m.min*60000,log:{},cur:ids[0],curT:Date.now()};
-  $('#modalRoot').innerHTML=''; $('#mockTimer').style.display=''; $('#mockBtn').textContent='End mock';
+  $('#modalRoot').innerHTML=''; $('#mockTimer').style.display=''; $('#mockBtn').textContent='End mock'; document.body.classList.add('nohint');
   S.right='work'; renderList(); openQ(ids[0],true); mockTimerTick();
   clearInterval(mockTick); mockTick=setInterval(mockTimerTick,1000);
   toast('Mock started: '+ids.length+' questions, '+m.min+' minutes. Good luck.');
@@ -678,7 +680,7 @@ function mockFinish(timeUp){
   const weak=store.get('weak',{}); const wt=new Set(); qs.forEach(q=>{ if(!done[q.id]){ weak[q.topic]=(weak[q.topic]||0)+1; wt.add(q.topic); } else if(weak[q.topic]) weak[q.topic]=Math.max(0,weak[q.topic]-1); }); store.set('weak',weak);
   const pr={P1:0,P2:1,P3:2}, lv={E:0,M:1,A:2,S:3};
   const next=Q.filter(q=>!done[q.id]&&!m.ids.includes(q.id)&&(wt.has(q.topic)||qs.some(x=>x.part===q.part&&!done[x.id]))).sort((a,b)=>((wt.has(b.topic)?1:0)-(wt.has(a.topic)?1:0))||((pr[a.prio]||0)-(pr[b.prio]||0))||((lv[a.level]||0)-(lv[b.level]||0))).slice(0,5);
-  S.mock=null; $('#mockTimer').style.display='none'; $('#mockBtn').textContent='Mock interview';
+  S.mock=null; $('#mockTimer').style.display='none'; $('#mockBtn').textContent='Mock interview'; if(window._setH) window._setH();
   $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">${timeUp?'Time is up':'Mock finished'}: ${n}/${m.ids.length} solved</h2><p class="muted">Time used: ${mins}m ${secs}s of ${MOCKS[m.key].min}m. A question counts as solved when Check solution passed (written cases need the answer gate and 80% of the rubric).</p>
   <b>Scorecard by area</b><table class="mini"><tr><th>Area</th><th>Solved</th><th></th></tr>${areaHtml}</table>
   <b style="display:block;margin-top:10px">Time per question</b><table class="mini"><tr><th>ID</th><th>Question</th><th>Time</th><th>Result</th></tr>${rows}</table>
@@ -729,7 +731,7 @@ function renderLeft(){
       <div class="card note"><b>Interview context</b><p style="margin:6px 0 0">${esc(q.context)}</p></div>
       ${q.kind==='case'&&q.sql?`<div class="card"><b>Part 1: compute (checked automatically)</b>${schemaHtml(q)}<div class="cols">Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Use the SQL or pandas tab, then press Check solution.</div></div><div class="card"><b>Part 2: interpret (self-graded)</b><p style="margin:6px 0 0">Switch to "Your written answer", write what the numbers mean and what you would do, then open the answer key and tick the rubric points. A case counts as solved at 80% of the points.</p></div>`:q.kind==='case'?`<div class="card"><b>How this round works</b><p style="margin:6px 0 0">Write your answer in the right pane as you would say it in the interview (structure first, then numbers). Then open the answer key, compare with the model answer and tick the rubric points you covered.</p></div>`:q.kind==='python'?`<div class="card"><b>Function</b><pre class="code">${esc(q.starter)}</pre><div class="muted">Pure Python. Tests run against <code>${esc(q.func)}</code>.</div></div>`
         :`<div class="card"><b>Input schema</b>${schemaHtml(q)}<b>Output</b><div class="cols">${q.kind==='predict'?'Predict the rows first. The expected output is revealed after you check.':`Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Assign a DataFrame to <code>result</code> in pandas.`}</div></div>`}
-      <details><summary>${q.kind==='case'?'Clarifying questions to ask first':'Edge-case hints'}</summary><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>
+      <details class="hn"><summary>${q.kind==='case'?'Clarifying questions to ask first':'Edge-case hints'}</summary><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>
       ${q.kind==='case'?`<details><summary>Follow-up probes (answer these out loud after your first answer)</summary><ul>${q.case.follow.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>`:''}
       ${q.kind==='sql'||(q.kind==='case'&&q.sql)?`<div class="card"><b>${q.perf?'Result the query must return (after your change)':'Expected output preview'}</b>${tableHtml(q.expected.cols,q.expected.rows,8)}</div>`:''}`;
   } else if(S.left==='data'){
@@ -1029,7 +1031,7 @@ function keyHtml(q){
     <pre class="code">${esc(code)}</pre>
     <div class="actions"><button class="btn" id="loadRef">Load into editor</button></div>
     ${q.kind==='python'?`<div class="card"><b>Complexity</b><br>Time ${esc(q.time)}. Space ${esc(q.space)}.</div>`:`<div class="card"><b>Expected output</b>${tableHtml(q.expected.cols,q.expected.rows,20)}</div>`}
-    <div class="card note"><b>Explanation and edge cases</b><p style="margin:6px 0 0">${esc(q.explain)}</p><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div></div>`;
+    <div class="card note"><b>Explanation and edge cases</b><p style="margin:6px 0 0">${esc(q.explain)}</p><ul class="hn">${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div></div>`;
 }
 function wireKey(q){
   if(q.kind==='case'){ wireCaseKey(q); return; }
@@ -1115,7 +1117,7 @@ function visualCard(q){
   const chips=[`<span class="chip ready">${esc(title)}</span>`,`<span class="chip">${q.level==='A'?'Advanced':q.level==='E'?'Easy':'Medium'}</span>`];
   if(q.time)chips.push(`<span class="chip">time ${esc(q.time)}</span>`,`<span class="chip">space ${esc(q.space)}</span>`);
   const nudge=(q.hints||[]).slice(0,2).map(h=>`<li>${esc(h)}</li>`).join('');
-  return `<div class="card vis"><div class="vh">${chips.join('')}</div>${diagram}${nudge?`<b>Nudges</b><ul>${nudge}</ul>`:''}<div class="warnbox">⚠ ${esc(t.gotchas[0]||'')}</div></div>`;
+  return `<div class="card vis"><div class="vh">${chips.join('')}</div>${diagram}${nudge?`<div class="hn"><b>Nudges</b><ul>${nudge}</ul></div>`:''}<div class="warnbox">⚠ ${esc(t.gotchas[0]||'')}</div></div>`;
 }
 
 
@@ -1256,6 +1258,7 @@ function theme(t){ document.documentElement.setAttribute('data-theme',t); store.
 (function(){
   const t=store.get('theme', (window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'); theme(t);
   try{ migrate(); }catch(e){}
+  { const hb=$('#hintBtn'); const setH=()=>{ const off=store.get('nohint',false); document.body.classList.toggle('nohint',!!off||!!S.mock); hb.textContent='Hints: '+(off?'off':'on'); }; hb.onclick=()=>{ store.set('nohint',!store.get('nohint',false)); setH(); }; window._setH=setH; setH(); }
   applyTrack(); { const ts=$('#trackSel'); ts.value=store.get('track','all'); ts.onchange=()=>{ store.set('track',ts.value); applyTrack(); renderList(); toast(ts.value==='all'?'All questions in the default order':'Track set: the list is reordered and DSA extras are marked P2 for this role.'); }; }
   setTimeout(()=>{ try{ const n=Object.keys(done).length, le=Number(localStorage.getItem('dip.lastExport'))||0; if(n>=10&&!SYNC.ready&&Date.now()-le>7*864e5) toast('You have '+n+' solved questions stored only in this browser. Progress, then Export, saves a backup.'); }catch(e){} },6000);
   $('#mockBtn').onclick=mockModalOpen; $('#mockTimer').onclick=mockEndAsk;

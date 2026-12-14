@@ -20,7 +20,7 @@ lesson("window","Window functions: ranking within groups",
   py="emp.assign(gap=emp.groupby('dept').salary.transform('max') - emp.salary)[['name','dept','salary','gap']]",
   walk=["MAX(salary) OVER (PARTITION BY dept) puts each department's best salary on every row, without collapsing rows.","Subtract the employee's own salary to get the gap.","IT best = 90, HR best = 80. transform('max') is the pandas twin of this window."]),
  bad=["Using ROW_NUMBER when ties should be kept.","Filtering on the window result in the same query's WHERE.","Forgetting PARTITION BY (ranks the whole table).","Ties in ORDER BY with ROW_NUMBER: results are not deterministic; add a tie-break column."],
- where="A8 to A10 top-N per group, nth highest, rank questions.")
+ where="A6 top-N per group, nth highest, rank questions.")
 
 lesson("ties","Ties in ranking and running totals",
  ["A tie is two rows with the same value in the column you sort by. Which function you choose changes the numbers you get, so pick it on purpose.",

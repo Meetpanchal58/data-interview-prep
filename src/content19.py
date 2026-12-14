@@ -46,10 +46,13 @@ co['status'] = co.status.str.strip().str.lower()
 co['dt'] = np.where(co.order_date.str.contains('/'), co.order_date.str[6:10] + '-' + co.order_date.str[3:5] + '-' + co.order_date.str[0:2], co.order_date)
 dd = co.sort_values('loaded_at').drop_duplicates('order_id', keep='last')
 """
-CLEAN="Clean the data first: city = TRIM then Title-case (NULL stays NULL); amount = strip 'Rs ', commas and '.00' then integer ('NA' becomes NULL); status = lower-case and trimmed; order date to YYYY-MM-DD; de-duplicate by keeping the row with the largest loaded_at per order_id. "
+CLEAN="Clean the data first: city = TRIM then Title-case (NULL stays NULL); amount = strip 'Rs ', commas and '.00' then integer ('NA' becomes NULL); status = lower-case and trimmed; order date to YYYY-MM-DD (it arrives as 'YYYY-MM-DD' or 'DD/MM/YYYY'); de-duplicate by keeping the row with the largest loaded_at per order_id. "
+DISC="The raw data is dirty (spellings, spaces, number and date formats, duplicate loads). You are NOT told the rules: inspect the columns you use (SELECT DISTINCT ..., sample rows), decide the cleaning yourself, keep one row per order_id (the latest load), and answer on the cleaned data. "
+DISCOVER={1,4,5,17}
 def A(i,title,lvl,prompt,hints,tables,sql,pd_,explain,ordered=True,prio="P1"):
     o="dirty_orders" in tables
-    return SQ(f"A14-{i}","A","A14",title,lvl,prio,"ORIG",(CLEAN if o else "")+prompt,"Messy, realistic data: most of the work is cleaning, and each cleaning step changes the answer.",hints,tables,(CL+" " if o else "")+sql,(PRE if o else "")+pd_,explain,ordered=ordered)
+    if i in DISCOVER: hints=["List DISTINCT values of each text column you use before trusting it.","Compare a few raw rows with what you expect: formats differ between rows.","Check row counts after each cleaning step."]
+    return SQ(f"A14-{i}","A","A14",title,lvl,prio,"ORIG",(DISC if i in DISCOVER else (CLEAN if o else ""))+prompt,"Messy, realistic data: most of the work is cleaning, and each cleaning step changes the answer.",hints,tables,(CL+" " if o else "")+sql,(PRE if o else "")+pd_,explain,ordered=ordered)
 QS19=[
 A(1,"Orders per canonical city","E","Return `city` and `orders`: the number of raw rows per cleaned city (skip NULL cities and do NOT de-duplicate). Order by city.",["Clean city before grouping.","title() fixes case, strip() fixes spaces."],["dirty_orders"],
  "SELECT city, COUNT(*) AS orders FROM co WHERE city IS NOT NULL GROUP BY city ORDER BY city",
@@ -79,9 +82,9 @@ A(7,"Missing and malformed emails","E","Return one row with `missing` (NULL emai
  "SELECT SUM(email IS NULL) AS missing, SUM(email IS NOT NULL AND email NOT LIKE '%@%') AS malformed FROM dirty_customers",
  "e = dirty_customers.email\nresult = pd.DataFrame({'missing': [int(e.isna().sum())], 'malformed': [int((e.notna() & ~e.fillna('').str.contains('@')).sum())]})",
  "Report missing and malformed separately: they have different fixes. A NOT LIKE on a NULL silently drops the row."),
-A(8,"Revenue by payment method (join fan-out trap)","A","Join de-duplicated orders to `dirty_payments` on order_id. For delivered orders with a parsed amount and qty > 0 return `method` (upper-cased) and `revenue`. Order by method.",["De-duplicate BEFORE joining or revenue is double counted.","Upper-case the method."],["dirty_orders","dirty_payments"],
- "SELECT UPPER(p.method) AS method, SUM(d.amt) AS revenue FROM dd d JOIN dirty_payments p ON p.order_id = d.order_id WHERE d.status='delivered' AND d.amt IS NOT NULL AND d.qty>0 GROUP BY UPPER(p.method) ORDER BY method",
- "m = dd[(dd.status=='delivered') & dd.amt.notna() & (dd.qty>0)].merge(dirty_payments, on='order_id')\nresult = m.assign(method=m.method.str.upper()).groupby('method', as_index=False).agg(revenue=('amt','sum')).sort_values('method').reset_index(drop=True)",
+A(8,"Revenue by payment method (join fan-out trap)","A","Join de-duplicated orders to `dirty_payments` on order_id. For delivered orders with a parsed amount, qty > 0 and a SUCCESSFUL payment (`ok` = 1) return `method` (upper-cased) and `revenue` (sum of the order's cleaned amount; failed payments are not revenue). Order by method.",["De-duplicate BEFORE joining or revenue is double counted.","Upper-case the method."],["dirty_orders","dirty_payments"],
+ "SELECT UPPER(p.method) AS method, SUM(d.amt) AS revenue FROM dd d JOIN dirty_payments p ON p.order_id = d.order_id WHERE d.status='delivered' AND d.amt IS NOT NULL AND d.qty>0 AND p.ok=1 GROUP BY UPPER(p.method) ORDER BY method",
+ "m = dd[(dd.status=='delivered') & dd.amt.notna() & (dd.qty>0)].merge(dirty_payments, on='order_id')\nm = m[m.ok==1]\nresult = m.assign(method=m.method.str.upper()).groupby('method', as_index=False).agg(revenue=('amt','sum')).sort_values('method').reset_index(drop=True)",
  "Joining raw orders to payments would count each re-loaded order twice. After a join always compare the row count with what you expected."),
 A(9,"Unknown-customer share by city","M","On de-duplicated rows with a non-NULL city return `city` and `unknown_customer_pct` = 100 x share of orders with NULL customer_id, rounded to 2 decimals. Order by city.",["SUM(customer_id IS NULL) / COUNT(*).","Use 100.0 to avoid integer division."],["dirty_orders"],
  "SELECT city, ROUND(100.0*SUM(customer_id IS NULL)/COUNT(*), 2) AS unknown_customer_pct FROM dd WHERE city IS NOT NULL GROUP BY city ORDER BY city",
@@ -123,7 +126,7 @@ A(18,"Orders-per-customer histogram","A","On de-duplicated rows with non-NULL cu
  "SELECT n AS orders_per_customer, COUNT(*) AS customers FROM (SELECT customer_id, COUNT(*) AS n FROM dd WHERE customer_id IS NOT NULL GROUP BY customer_id) GROUP BY n ORDER BY n",
  "n = dd[dd.customer_id.notna()].groupby('customer_id').size()\nresult = n.value_counts().rename_axis('orders_per_customer').reset_index(name='customers').sort_values('orders_per_customer').reset_index(drop=True)",
  "The shape of the distribution matters more than the mean: look at the histogram before quoting an average."),
-A(19,"Payment failure rate by method","M","From `dirty_payments` return `method` (upper-cased), `attempts` and `failure_pct` = 100 x failed (ok = 0) / attempts rounded to 2. Order by method.",["Upper-case the method before grouping.","UPI and upi are the same method."],["dirty_payments"],
+A(19,"Payment failure rate by method","M","From `dirty_payments` return `method` (inspect the values: spelling variants of one method must be one group; show it upper-cased), `attempts` and `failure_pct` = 100 x failed (ok = 0) / attempts rounded to 2. Order by method.",["List DISTINCT method values first.","Check row counts after grouping."],["dirty_payments"],
  "SELECT UPPER(method) AS method, COUNT(*) AS attempts, ROUND(100.0*SUM(ok=0)/COUNT(*), 2) AS failure_pct FROM dirty_payments GROUP BY UPPER(method) ORDER BY method",
  "p = dirty_payments.assign(method=dirty_payments.method.str.upper())\nresult = p.groupby('method', as_index=False).agg(attempts=('ok','size'), failure_pct=('ok', lambda s: round(100.0*(s==0).sum()/len(s), 2))).sort_values('method').reset_index(drop=True)",
  "Without normalising case UPI looks like two methods with half the volume each, which hides which one is failing."),
