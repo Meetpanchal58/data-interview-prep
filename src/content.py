@@ -382,7 +382,7 @@ Q(id="B3-1", part="B", topic="B3", title="Kth Largest Element", level="M", prio=
   ref="import heapq\ndef kth_largest(nums, k):\n    h = []\n    for v in nums:\n        if len(h) < k:\n            heapq.heappush(h, v)\n        elif v > h[0]:\n            heapq.heapreplace(h, v)\n    return h[0]\n",
   tests="assert kth_largest([3,2,1,5,6,4], 2) == 5\nassert kth_largest([3,2,3,1,2,4,5,5,6], 4) == 4\nassert kth_largest([1], 1) == 1",
   time="O(n log k)", space="O(k)",
-  explain="The heap root is the smallest of the k largest, so it is the kth largest overall. Sorting is O(n log n) and also acceptable if you say so."),
+  explain="The heap root is the smallest of the k largest, so it is the kth largest overall. Sorting is O(n log n) and also acceptable if you say so. Follow-up the interviewer will ask (stretch): can you do better than sorting? Answer: a size-k heap is O(n log k), and quickselect is O(n) on average. In CPython sorted() runs in C and often beats a Python-level heap loop in wall-clock time even at a million items, so this app checks correctness and rules out O(n^2) at n=100,000 instead of timing heap vs sort. Be ready to write the heap or quickselect and state the complexity out loud."),
 Q(id="B5-1", part="B", topic="B5", title="Binary Tree Level Order Traversal", level="M", prio="P2", src="LC 102", kind="python",
   prompt="Return the values of a binary tree level by level as a list of lists. `TreeNode` is predefined (val, left, right).", context="BFS with a queue, processing one level at a time.",
   hints=["Use collections.deque.", "Take len(queue) nodes per level."],

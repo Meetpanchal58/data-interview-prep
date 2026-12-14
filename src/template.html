@@ -356,6 +356,65 @@ def _run_pd(code, tables_json):
         return json.dumps({'cols':[str(c) for c in r.columns],'rows':rows,'out':buf.getvalue(),'implicit':implicit,'secs':_secs},default=str)
     except Exception:
         return json.dumps({'error':traceback.format_exc(limit=3)})
+def _unit():
+    import time
+    best=9
+    for _ in range(3):
+        t=time.perf_counter(); s=0
+        for i in range(500000): s+=i
+        best=min(best,time.perf_counter()-t)
+    return best
+def _scale(code, spec_json):
+    import json, time, sys, random
+    sp=json.loads(spec_json); N=sp['N']
+    def unit():
+        best=9
+        for _ in range(3):
+            t=time.perf_counter(); s=0
+            for i in range(500000): s+=i
+            best=min(best,time.perf_counter()-t)
+        return best
+    def build(n):
+        ns={}
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(code,ns)
+            exec('import random\\nr=random.Random(7)\\nN=%d\\n'%n+sp['setup'],ns)
+        return ns
+    try:
+        u=unit(); limit=sp['factor']*u
+        if sp['factor']>=1 and not sp['guard'] and N>=5000:
+            ts=[]
+            for n in (N//50, N//25):
+                bt=9
+                for _ in range(2):
+                    ns=build(n); t=time.perf_counter(); eval(sp['call'],ns); bt=min(bt,time.perf_counter()-t)
+                ts.append(bt)
+            if ts[1]>=0.003 and ts[0]>0:
+                import math
+                a=min(4,max(0.5,math.log2(ts[1]/ts[0]))); pred=ts[1]*(25**a)
+                if a>=1.8 and pred>100*limit: return json.dumps({'ok':False,'why':'slow','ratio':pred/u,'limit':sp['factor'],'predicted':True})
+        ns=build(N)
+        if sp['guard']:
+            t_end=time.perf_counter()+150*u
+            def tr(frame,ev,arg):
+                if time.perf_counter()>t_end: raise TimeoutError('exceeded the time budget')
+                return tr
+            sys.settrace(tr)
+        t=time.perf_counter()
+        try: out=eval(sp['call'],ns)
+        finally: sys.settrace(None)
+        dt=time.perf_counter()-t
+        val=eval(sp['norm'],{'out':out,'N':N})
+        right=json.dumps(val)==sp['expected']
+        if not right: return json.dumps({'ok':False,'why':'wrong','ratio':dt/u,'limit':sp['factor']})
+        if sp['guard']: return json.dumps({'ok':True,'ratio':dt/u,'limit':sp['factor'],'guarded':True})
+        return json.dumps({'ok':dt<=limit,'why':'slow' if dt>limit else '','ratio':dt/u,'limit':sp['factor']})
+    except TimeoutError:
+        return json.dumps({'ok':False,'why':'slow','ratio':999,'limit':sp['factor']})
+    except RecursionError:
+        return json.dumps({'ok':False,'why':'recursion','ratio':0,'limit':sp['factor']})
+    except Exception:
+        return json.dumps({'ok':False,'why':'error','error':traceback.format_exc(limit=3)})
 def _run_py(code, tests):
     ns={}
     buf=io.StringIO()
@@ -436,6 +495,12 @@ async function runPandas(q, code, over){
   const spec={}; q.tables.forEach(n=>{ const t=D.tables[n]; spec[n]=t.gen_py?{gen:t.gen_py}:{cols:t.cols.map(c=>c.name), rows:(over&&over[n])||t.rows}; });
   const out = py.globals.get('_run_pd')(code, JSON.stringify(spec));
   return JSON.parse(out);
+}
+const UNIT_REF=0.02; /* seconds the 500k-add calibration loop takes on the authoring machine in Pyodide */
+async function calUnit(){ const py=await ensurePy(['numpy']); return py.globals.get('_unit')(); }
+async function runScale(q, code){
+  const py = await ensurePy(['numpy']);
+  return JSON.parse(py.globals.get('_scale')(code, JSON.stringify(q.scale)));
 }
 async function runPython(q, code, noTests){
   let py;
@@ -698,6 +763,18 @@ async function run(q, check){
     if(q.kind==='python'){
       const r=await runPython(q, code, !check);
       if(r.ok && !check){ setRes(`<h3>Code ran without errors</h3>${r.out?`<b>Printed</b><pre class="mono">${esc(r.out)}</pre>`:'<div class="muted">Nothing printed. Use print(...) to inspect values.</div>'}<div class="muted" style="margin-top:6px">Press Check solution to run the tests.</div>`); return; }
+      if(r.ok&&check&&q.scale){
+        setRes('<span class="muted">Tests passed. Running the large-input check...</span>');
+        const sc=await runScale(q, code);
+        if(!sc.ok){
+          const why = sc.why==='wrong' ? `<p style="margin:0">Your function gives a wrong answer on a large seeded input (${esc(q.scale.n)}). Edge cases that the small tests missed are the usual cause.</p>`
+            : sc.why==='recursion' ? `<p style="margin:0">Your code hit Python's recursion limit on the large input (${esc(q.scale.n)}). Make it iterative or memoise it.</p>`
+            : sc.why==='error' ? `<pre class="mono">${esc(sc.error)}</pre>`
+            : `<p style="margin:0">Your code passes the small tests but is too slow on a large seeded input (${esc(q.scale.n)}): about ${sc.ratio>=500?'more than 500':sc.ratio.toFixed(1)}x the baseline loop${sc.predicted?' (extrapolated from smaller inputs)':''}, limit ${sc.limit}x. The limit is relative to a calibration loop run in this session, so a slow computer does not matter. This usually means a slower approach than ${esc(q.time)}.</p>`;
+          setRes(`<h3>Passes the sample tests, fails the large-input check</h3>${why}`,'fail'); return;
+        }
+        r.out=(r.out||'')+`${r.out?'\n':''}Large-input check passed (${q.scale.n}): ${sc.ratio.toFixed(1)}x baseline, limit ${sc.limit}x.`;
+      }
       if(r.ok){ setRes(`<h3>All tests passed</h3>${r.out?`<pre class="mono">${esc(r.out)}</pre>`:''}<div class="muted">Time ${esc(q.time)}, space ${esc(q.space)}. Be ready to say this out loud.</div>`,'pass'); if(check) markDone(q,true); }
       else setRes(`<h3>${check?'Not yet':'Error'}</h3><pre class="mono">${esc(r.error)}</pre>${r.out?`<b>Printed</b><pre class="mono">${esc(r.out)}</pre>`:''}`,'fail');
       return;
@@ -721,8 +798,10 @@ async function run(q, check){
       else if(c.ok){ c.body+=`<p style="margin:6px 0 0">The plan uses the index the way an interviewer wants.</p>`; }
     }
     if(q.max_secs&&S.mode==='pandas'&&got.secs!==undefined){
-      planHtmlS+=`<div class="muted" style="margin-top:6px">Your code ran in ${(got.secs*1000).toFixed(0)} ms (limit ${(q.max_secs*1000).toFixed(0)} ms).</div>`;
-      if(c.ok&&got.secs>q.max_secs){ c.ok=false; c.title='Right answer, too slow'; c.body=`<p style="margin:0">Your code took ${(got.secs*1000).toFixed(0)} ms; the limit is ${(q.max_secs*1000).toFixed(0)} ms on 100,000 rows. Replace row-wise apply, iterrows or per-row lookups with vectorised operations, merge, groupby or sort + drop_duplicates.</p>`; }
+      const un=await calUnit(); q.__lim=q.max_secs*Math.max(0.25,un/UNIT_REF);
+      const lim=q.__lim;
+      planHtmlS+=`<div class="muted" style="margin-top:6px">Your code ran in ${(got.secs*1000).toFixed(0)} ms. Limit ${(lim*1000).toFixed(0)} ms: ${(q.max_secs*1000).toFixed(0)} ms scaled by how fast this browser runs a calibration loop, so a slow computer is not penalised.</div>`;
+      if(c.ok&&got.secs>lim){ c.ok=false; c.title='Right answer, too slow'; c.body=`<p style="margin:0">Your code took ${(got.secs*1000).toFixed(0)} ms; the limit is ${(lim*1000).toFixed(0)} ms on this machine for 100,000 rows. Replace row-wise apply, iterrows or per-row lookups with vectorised operations, merge, groupby or sort + drop_duplicates.</p>`; }
     }
     setRes(`<h3>${c.title}</h3>${c.body}<b style="display:block;margin-top:8px">Your output</b>${tableHtml(got.cols,got.rows,20)}${planHtmlS}`, c.ok?'pass':'fail');
     if(c.ok&&q.kind==='case') toast('Numbers match. Now write your interpretation and self-grade it in the answer key.');
