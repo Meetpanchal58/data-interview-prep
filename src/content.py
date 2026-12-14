@@ -612,3 +612,13 @@ TABLES.update(TABLES15); QUESTIONS.extend(QS15)
 TOPICS["D8"]=("D",TOPICS["D8"][1],8,TOPICS["D8"][3],TOPICS["D8"][4])
 TOPICS["D9"]=("D",TOPICS["D9"][1],6,TOPICS["D9"][3],TOPICS["D9"][4])
 TOPICS["D11"]=("D",TOPICS["D11"][1],6,TOPICS["D11"][3],TOPICS["D11"][4])
+
+from content16 import QS16
+QUESTIONS.extend(QS16)
+TOPICS["D13"]=("D","India e-commerce and fintech cases",30,["Decompose the metric before guessing causes.","Judge by incremental profit, not revenue or orders.","Use real arithmetic: cost, benefit, break-even, payback."],["Quoting orders instead of margin.","Ignoring selection and cannibalisation.","No decision rule or test."])
+
+from content17 import QS17
+QUESTIONS.extend(QS17)
+TOPICS["D12"]=("D","Behavioural (STAR) questions",15,["Use I, not we.","Quantify the result.","Pick stories with real tension."],["Vague stories.","No result.","Blaming others."])
+TOPICS["D14"]=("D","LLM and RAG evaluation",10,["Separate retrieval from generation.","Calibrate any LLM judge on human labels.","Test sets must be representative."],["Judging by demos.","One aggregate score.","Tiny test sets."])
+TOPICS["D15"]=("D","BI and data modelling",8,["Start from the decision.","Define the grain and metrics.","Add data checks."],["Chart-first design.","No definitions.","Ignoring refresh and quality."])
