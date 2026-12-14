@@ -108,6 +108,24 @@ textarea.ed:focus{border-color:var(--accent)}
  .pb{overflow:visible}
  .prog{min-width:0}.prog .bar{display:none}
 }
+@media (max-width:700px){
+ header{height:auto;position:static;flex-wrap:wrap;gap:6px;padding:8px 10px}
+ header .spacer{display:none}
+ .prog{order:5;flex-basis:100%}
+ .logo{font-size:15px}
+ .chip{font-size:11px;padding:2px 6px}
+ .pane{padding:8px}
+ .pb{padding:10px}
+ .res table,.dt,pre,.code{max-width:100%}
+ .res,.pb pre,.dt{overflow-x:auto}
+ .res table{display:block;overflow-x:auto}
+ .modes,.actions,.fbar,.ltabs{flex-wrap:wrap}
+ #ed{min-height:220px;font-size:14px}
+ .modal>div{padding:14px;max-height:92vh}
+ .btn,.ibtn,.mode,.lt{min-height:38px}
+ body{overflow-x:hidden}
+}
+@media (max-width:420px){ .logo{font-size:14px} .ibtn{padding:6px 8px;font-size:12px} .tabs .tab{padding:6px 8px} }
 @media print{
  header,.app,.toast,.noprint{display:none!important}
  body.printing #guideView{display:block!important}
@@ -1020,6 +1038,9 @@ function flagModal(q){
   const cur=flags[q.id];
   $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">Report an issue: ${esc(q.id)}</h2><p class="muted">Use this when a correct answer was marked wrong, the expected output looks wrong, or the question is unclear. Your note is saved with your progress export, so you can send the list to be fixed.</p><textarea id="flagTxt" rows="4" style="width:100%" placeholder="What looked wrong? Paste your code if a correct answer failed."></textarea><div style="text-align:right;margin-top:10px"><button class="btn" id="flagClr">Clear flag</button> <button class="btn" id="flagX">Cancel</button> <button class="btn pri" id="flagOk">Save</button></div></div></div>`;
   $('#flagTxt').value=cur?cur.note:'';
+  const gh=document.createElement('button'); gh.className='btn'; gh.textContent='Open a prefilled GitHub issue'; gh.style.marginTop='8px'; gh.style.display='block';
+  gh.onclick=()=>{ const res=($('#result')&&$('#result').innerText||'').slice(0,800); const body=`Question: ${q.id} ${q.title}\nMode: ${S.mode}\nApp: ${Q.length} questions, schema ${SCHEMA}\nBrowser: ${navigator.userAgent.slice(0,120)}\n\nWhat is wrong:\n${$('#flagTxt').value.slice(0,500)}\n\nMy code:\n\`\`\`\n${(codes[codeKey(q,S.mode)]||'').slice(0,1500)}\n\`\`\`\n\nGrader output:\n\`\`\`\n${res}\n\`\`\`\n`; const url='https://github.com/Meetpanchal58/data-interview-prep/issues/new?title='+encodeURIComponent('['+q.id+'] grader or content issue')+'&body='+encodeURIComponent(body).slice(0,6000); window.open(url,'_blank','noopener'); };
+  $('#flagTxt').insertAdjacentElement('afterend',gh);
   $('#flagX').onclick=()=>$('#modalRoot').innerHTML='';
   $('#flagClr').onclick=()=>{ delete flags[q.id]; store.set('flag',flags); $('#modalRoot').innerHTML=''; renderRight(); };
   $('#flagOk').onclick=()=>{ const t=$('#flagTxt').value.trim().slice(0,500); if(!t){ toast('Write a short note first.'); return; } flags[q.id]={note:t,t:Date.now(),code:(codes[codeKey(q,S.mode)]||'').slice(0,1500)}; store.set('flag',flags); $('#modalRoot').innerHTML=''; renderRight(); toast('Flagged'); };
@@ -1028,7 +1049,16 @@ function flagModal(q){
 const SYNC={state:'local',ref:null,timer:null,ready:false};
 function setSync(st,txt){ SYNC.state=st; const e=$('#syncDot'); if(e) e.textContent=txt; }
 function localTs(){ try{ return Number(localStorage.getItem('dip.ts'))||0; }catch(e){ return 0; } }
-function snapshot(){ return {v:1, ts:localTs()||Date.now(), done:done, codes:codes, rub:rub, flags:flags, sat:sat}; }
+const SCHEMA=2;
+function migrate(){ /* v1 -> v2: no data is dropped; shapes are normalised and the version is recorded */
+  let v=0; try{ v=Number(localStorage.getItem('dip.schema'))||0; }catch(e){}
+  if(v>=SCHEMA) return;
+  const fix=(o,t)=>{ if(t==='obj') return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}; return o; };
+  Object.keys(done).forEach(k=>{ if(!done[k]) delete done[k]; else done[k]=1; });
+  Object.keys(rub).forEach(k=>{ if(!Array.isArray(rub[k])) delete rub[k]; });
+  persistLocal(); try{ localStorage.setItem('dip.schema',String(SCHEMA)); }catch(e){}
+}
+function snapshot(){ return {v:SCHEMA, schema:SCHEMA, app:'data-interview-prep', questions:Q.length, ts:localTs()||Date.now(), done:done, codes:codes, rub:rub, flags:flags, sat:sat}; }
 function mergeIn(d, prefer){
   if(!d||typeof d!=='object') return;
   const dn=d.done&&typeof d.done==='object'?d.done:{}; Object.keys(dn).forEach(k=>{ if(Q_IDS.has(k)) done[k]=1; });
@@ -1072,6 +1102,7 @@ function progressModal(){
   $('#pgX').onclick=()=>$('#modalRoot').innerHTML='';
   $('#pgExp').onclick=async()=>{
     const text=JSON.stringify(snapshot(),null,1), name='data-interview-progress.json';
+    try{ localStorage.setItem('dip.lastExport',String(Date.now())); }catch(e){}
     try{ const dl=await claude.use('downloads'); if(dl&&dl.save){ await dl.save({filename:name,data:text}); toast('Progress exported'); return; } }catch(e){}
     try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast('Progress exported'); }catch(e){ toast('Export is not available here.'); }
   };
@@ -1087,6 +1118,8 @@ function progressModal(){
 function theme(t){ document.documentElement.setAttribute('data-theme',t); store.set('theme',t); }
 (function(){
   const t=store.get('theme', (window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'); theme(t);
+  try{ migrate(); }catch(e){}
+  setTimeout(()=>{ try{ const n=Object.keys(done).length, le=Number(localStorage.getItem('dip.lastExport'))||0; if(n>=10&&!SYNC.ready&&Date.now()-le>7*864e5) toast('You have '+n+' solved questions stored only in this browser. Progress, then Export, saves a backup.'); }catch(e){} },6000);
   $('#mockBtn').onclick=mockModalOpen; $('#mockTimer').onclick=mockEndAsk;
   $('#progBtn').onclick=progressModal; syncInit();
   $('#themeBtn').onclick=()=>theme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
