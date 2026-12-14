@@ -273,3 +273,49 @@ C8-2 | descstat | Split indices with stratify. ; Count test labels. ; Return a d
 C8-3 | descstat | Create the tree. ; Use KFold without shuffle. ; Average the scores. | Sorted data hides a class.
 C8-4 | descstat | Call the metric function. ; Set zero_division. ; Round the three values. | No predicted positives gives 0.0.
 C8-5 | listops | Fit the encoder. ; Transform new values. ; Convert to ints. | Unseen is all zeros.
+C9-1 | metrics | Sort distinct x values. ; Try each midpoint threshold. ; Compute weighted Gini of both sides. ; Keep the lowest. | A pure split gives 0.
+C9-2 | descstat | Assign each point to the nearest centroid. ; Average each cluster. ; Keep empty centroids unchanged. | Points already at their means do not move.
+C9-3 | metrics | Compute p for each row. ; Average (p-y)*x for each weight. ; Subtract lr times the gradient. | At w=0 p=0.5 for all rows.
+C9-4 | descstat | Use divmod(n,k). ; Give the first r folds one extra. ; Build contiguous index ranges. | Sizes add to n.
+C9-5 | metrics | Assign folds. ; For each row take other-fold rows of the same category. ; Fall back to the other-fold mean. | No row uses its own label.
+C9-6 | metrics | Bin each probability. ; Average prediction and outcome per bin. ; Skip empty bins. | Calibrated means close values per bin.
+C9-7 | descstat | Take the last m values. ; Repeat cyclically for h steps. | Period 1 repeats the last value.
+C9-8 | descstat | Last value. ; Mean of all. ; Mean of last w. | Short series cap w.
+C9-9 | metrics | Compute forecast MAE. ; Compute lag-m naive MAE on train. ; Divide. | Equal to 1 matches naive.
+C9-10 | descstat | Start at the first value. ; Blend each new value with alpha. ; Return the level. | alpha 1 equals the last value.
+C9-11 | descstat | Compute Sxx and Sxy. ; Slope and intercept. ; SSE, R-squared, standard error, t. | Perfect fit gives se 0.
+C9-12 | metrics | Sort by score with index ties. ; Take top k. ; Divide top rate by base rate. | Random scores give about 1.
+C10-1 | abtest | Build both Beta posteriors. ; Draw many pairs. ; Share where B beats A. | Equal data gives about 0.5.
+C10-2 | abtest | Compare every pair. ; Wins count 1, ties 0.5. ; Sum. | U for a plus U for b equals n1*n2.
+C10-3 | abtest | Compute means, variances and covariance. ; Plug into the delta formula. ; Square root. | Constant ratio gives se 0.
+C10-4 | abtest | Sort p-values. ; Find the largest rank with p <= rank*q/m. ; Reject all up to it. | Original order is kept.
+C10-5 | abtest | Add the two z values. ; Multiply by sqrt(2p(1-p)/n). | 4x sample halves the MDE.
+C10-6 | abtest | Compute theta = cov/var. ; Subtract theta times the centred covariate. ; Compare variances. | The mean is unchanged.
+C10-7 | abtest | Expected is half the total. ; Sum squared deviations over expected. | Above 3.84 is a mismatch.
+C10-8 | abtest | Resample with replacement. ; Mean of each resample. ; Take percentiles. | Same seed gives the same result.
+C10-9 | abtest | Pool the rate. ; Standard error. ; z, then normal tail via erf. | Equal rates give z=0.
+C10-10 | abtest | Simulate A/A data in batches. ; z-test at each look. ; Count any rejection. | More looks give more false positives.
+A14-1 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-2 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-3 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-4 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-5 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-6 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-7 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-8 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-9 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-10 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-11 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-12 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-13 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-14 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-15 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-16 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-17 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-18 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-19 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-20 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-21 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-22 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-23 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
+A14-24 | scale,null,dedupe | Clean the text columns first. ; De-duplicate and filter. ; Aggregate and check what the cleaning removed. | Cleaned totals are smaller than raw totals.
