@@ -740,7 +740,7 @@ function wireKey(q){
   if(q.kind==='case'){ wireCaseKey(q); return; }
   const r=$('#reveal'); if(r) r.onclick=()=>{S.key.revealed=true;renderRight();};
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.key.tab=b.dataset.k;renderRight();});
-  const l=$('#loadRef'); if(l) l.onclick=()=>{ const tab=S.key.tab&&(q.kind==='python'?S.key.tab==='python':true)?S.key.tab:(q.kind==='python'?'python':'sql'); const m=q.kind==='python'?'python':tab; setCode(q,m,m==='sql'?q.sql:m==='pandas'?q.pandas:q.ref); S.mode=m; S.right='work'; renderRight(); toast('Reference loaded into the editor'); };
+  const l=$('#loadRef'); if(l) l.onclick=()=>{ const kms=q.modes?q.modes.filter(x=>x!=='case'):q.kind==='python'?['python']:['sql','pandas']; const m=S.key.tab&&kms.includes(S.key.tab)?S.key.tab:kms[0]; setCode(q,m,m==='sql'?q.sql:m==='pandas'?q.pandas:q.ref); S.mode=m; S.right='work'; renderRight(); toast('Reference loaded into the editor'); };
 }
 
 
