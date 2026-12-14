@@ -48,6 +48,30 @@ with sync_playwright() as p:
             if 'sql' in ms: expect(q['id'],'sql' if len(ms)>1 else None,q['sql'],True,'sql ref')
             if 'pandas' in ms: expect(q['id'],'pandas' if len(ms)>1 else None,q['pandas'],True,'pandas ref')
             if 'postgres' in ms: expect(q['id'],'postgres',q['pg'],True,'pg ref')
+    # ---- written cases: model answer + skeleton must count as solved; thin answers must not ----
+    def case_flow(q, skel, ans, tick=True):
+        pg.click('#expAll'); pg.evaluate("id=>document.querySelector('.qi[data-id=\"'+id+'\"]').click()",q['id']); pg.wait_for_timeout(200)
+        pg.click('button.mode[data-m=case]'); pg.wait_for_timeout(150)
+        pg.fill('#skel',skel); pg.fill('#ed',ans)
+        pg.click('[data-r=key]'); pg.wait_for_timeout(150)
+        if tick: pg.evaluate("()=>document.querySelectorAll('[data-rb]').forEach(c=>{ if(!c.checked) c.click(); })")
+        pg.wait_for_timeout(150)
+        return pg.evaluate("id=>document.querySelector('.qi[data-id=\"'+id+'\"] .tick').classList.contains('on')",q['id'])
+    cases=[q for q in D if q.get('kind')=='case' and (not a.only or q['id'].startswith(a.only))]
+    for k,q in enumerate(cases):
+        n+=1
+        try:
+            pg.evaluate("()=>{localStorage.clear()}")
+            heads=[f[0] for f in q['case']['framework']]
+            ok=case_flow(q,'\n'.join(f'- {h}: what I would do here' for h in heads),' '.join(q['case']['model']))
+            if not ok: bad.append((q['id'],'case model answer + skeleton must count as solved','not solved'))
+            if k<12:
+                pg.evaluate("()=>{localStorage.clear()}"); pg.reload(); pg.wait_for_timeout(700)
+                if case_flow(q,'\n'.join(f'- {h}: what I would do here' for h in heads),'I think we should look at the data and decide soon.'): bad.append((q['id'],'ticking all rubric lines on a 12-word answer must NOT count','solved'))
+                pg.evaluate("()=>{localStorage.clear()}"); pg.reload(); pg.wait_for_timeout(700)
+                if case_flow(q,'- a\n- b','' + ' '.join(q['case']['model'])): bad.append((q['id'],'no real skeleton must NOT count','solved'))
+        except Exception as e: bad.append((q['id'],'case flow','EXC '+str(e)[:100]))
+        if k%10==9: pg.reload(); pg.wait_for_timeout(600)
     if not a.no_adv:
         # ---- adversarial suite ----
         lit=lambda v: 'NULL' if v is None else (repr(v) if not isinstance(v,str) else "'"+v.replace("'","''")+"'")
