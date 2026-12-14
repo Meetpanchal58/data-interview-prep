@@ -34,3 +34,17 @@ PY
 - 59 SQL/pandas questions also run your code on a hidden dataset (same tables, extra seeded rows with NULLs, ties, duplicates). A hardcoded answer passes the sample rows but fails the hidden ones.
 - Float comparisons against decimal literals are linted out of the references (`python3 tools/lint_float.py`).
 - Regression harness: `python3 tools/verify.py` drives the real app in headless Chromium, checks every reference, then runs adversarial tests.
+
+## Later additions (Steps 3-8)
+- **Large-input checks:** 38 of 58 Part B questions also run your function on a seeded large input with a time limit measured in a calibration unit, so a brute-force solution fails even on a fast machine. About 20 B questions (linked list, tree and class based) have none.
+- **Role track** selector reorders the parts for analyst, data scientist, growth or consulting practice.
+- **Written cases:** a 60-second skeleton step, a timer, optional AI grading (your own key, kept in sessionStorage only, GitHub Pages copy only) and optional speech input. A case is "solved" only with an adequate answer, a valid skeleton, and rubric ticks backed by evidence in your text.
+- **Mocks** end with a scorecard and "next 5 to practise"; spaced review is weighted by weak areas.
+- **Progress safety:** schema version with migration (no progress is dropped), export/import, and a backup reminder.
+- **Content added:** India e-commerce and fintech cases (D13), STAR questions (D12), LLM/RAG evaluation (D14), BI and modelling (D15), ML and forecasting from scratch (C9), experiment statistics (C10), 24 dirty-data 60,000-row SQL/pandas questions (A14), and 60 questions answerable in PostgreSQL via PGlite.
+
+## Known limits
+- Hidden-dataset checks cover 59 SQL/pandas questions; 6 references are skipped because they break on NULLs or duplicates, and the A14 and PostgreSQL questions use visible data only.
+- The written-case evidence check is a keyword proxy; the model answers are authored by the maintainer and not independently reviewed.
+- AI grading and speech need your own key and only work on the GitHub Pages copy.
+- statsmodels is not bundled; scikit-learn works only on the GitHub Pages copy.
