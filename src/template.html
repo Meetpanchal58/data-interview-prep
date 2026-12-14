@@ -244,6 +244,7 @@ mark.hit.cur{background:#ff9f43}
 <div id="practiceView" class="app">
   <aside class="side">
     <div class="sidehead">
+      <div class="muted" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><label for="trackSel" title="Reorders the list and sets DSA priority for your target role">Role track</label><select id="trackSel" style="flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)"><option value="all">All questions</option><option value="analyst">Analyst</option><option value="ds">Data scientist</option><option value="growth">Growth analyst</option><option value="consult">Business / consulting analytics</option></select></div>
       <details class="flt" id="fltBox" open><summary><span>Filters</span><span class="fcount" id="fCount"></span></summary>
         <div class="msg"><div class="ms" id="mPart"></div><div class="ms" id="mTopic"></div><div class="ms" id="mLevel"></div><div class="ms" id="mPrio"></div><div class="ms full" id="mStatus"></div></div>
       </details>
@@ -588,11 +589,15 @@ function filtered(){
     &&(!f.status.length||f.status.length===2||(f.status[0]==='done')===!!done[q.id])&&(!s||(q.title+' '+q.prompt+' '+q.src+' '+q.id+' '+D.topics[q.topic].title).toLowerCase().includes(s)));
 }
 function isOpen(key, dflt){ return S.open[key]===undefined ? dflt : S.open[key]; }
+const TRACKS={all:['W','A','O','B','C','D'],analyst:['W','A','O','D','C','B'],ds:['W','A','C','B','O','D'],growth:['W','A','D','C','O','B'],consult:['W','D','A','O','C','B']};
+const DSA_DEMOTE=new Set(['B5-37','B5-38','B5-35','B2-45']); /* Dijkstra, trie, union-find components, sliding-window max */
+function applyTrack(){ const t=store.get('track','all'); Q.forEach(q=>{ if(q.prio0===undefined) q.prio0=q.prio; q.prio=(t!=='all'&&t!=='ds'&&q.part==='B'&&DSA_DEMOTE.has(q.id))?'P2':q.prio0; }); }
+function trackParts(){ const t=store.get('track','all'), o=TRACKS[t]||TRACKS.all; return Object.entries(PARTS).sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0])); }
 function renderList(){
   const list=filtered(), byTopic={}; list.forEach(q=>(byTopic[q.topic]=byTopic[q.topic]||[]).push(q));
   const curT=S.qid&&q_by_id(S.qid)?q_by_id(S.qid).topic:null, act=anyFilter();
   let h='';
-  Object.entries(PARTS).forEach(([pk,pl])=>{
+  trackParts().forEach(([pk,pl])=>{
     const tks=topicKeys().filter(k=>D.topics[k].part===pk&&(byTopic[k]||[]).length);
     if(!tks.length) return;
     const all=Q.filter(q=>q.part===pk), sv=all.filter(q=>done[q.id]).length, shown=tks.reduce((n,k)=>n+byTopic[k].length,0);
@@ -626,6 +631,9 @@ const MOCKS={
   review:{label:'Spaced review',desc:'4 solved questions you have not seen for 3+ days, 30 minutes',min:30,review:true},
   mixed:{label:'Mixed analyst loop',desc:'4 questions: 1 SQL/pandas, 1 metric-diagnosis case, 1 causal or experiment case, 1 dashboard or stakeholder case, 75 minutes. After each case, answer its follow-up questions out loud.',min:75,spec:[['A',1],['D1',1],['D8',1],['D10',1]]},
   bizcase:{label:'Business case round',desc:'3 written cases: growth or pricing, forecasting, marketing (LTV, promo), 45 minutes. Answer the follow-ups out loud.',min:45,spec:[['D7',1],['D9',1],['D11',1]]},
+  analyst:{label:'Analyst loop (full)',desc:'SQL/pandas 2 + stats or A/B 1 + business case 1 + behavioural 1, 90 minutes. Scorecard at the end.',min:90,spec:[['A',2],['C1',1],['D1',1],['D12',1]]},
+  dsloop:{label:'Data scientist loop (full)',desc:'SQL/pandas 2 + model metrics 1 + stats 1 + ML case 1, 90 minutes. Scorecard at the end.',min:90,spec:[['A',2],['C2',1],['C1',1],['D5',1]]},
+  growth:{label:'Growth analyst loop',desc:'Metric drop case + experiment design case + 1 SQL question, 60 minutes. Scorecard at the end.',min:60,spec:[['D1',1],['D2',1],['A',1]]},
   full:{label:'Full technical round',desc:'4 questions (2 SQL/pandas, 1 DSA, 1 data science), 60 minutes',min:60,spec:[['A',2],['B',1],['C',1]]}
 };
 let mockTick=null;
@@ -638,9 +646,9 @@ function mockModalOpen(){
 }
 function mockStart(k){
   const m=MOCKS[k], ids=[];
-  if(m.review){ const cut=Date.now()-3*86400000; const due=Q.filter(q=>done[q.id]&&(sat[q.id]||0)<cut).sort((a,b)=>(sat[a.id]||0)-(sat[b.id]||0)).slice(0,12); if(!due.length){ toast('Nothing is due for review yet: solved questions come back after 3 days.'); return; } ids.push(...pickRandom(due,4).map(q=>q.id)); }
+  if(m.review){ const cut=Date.now()-3*86400000; const wk=store.get('weak',{}); const due=Q.filter(q=>done[q.id]&&(sat[q.id]||0)<cut).sort((a,b)=>((wk[b.topic]||0)-(wk[a.topic]||0))||((sat[a.id]||0)-(sat[b.id]||0))).slice(0,12); if(!due.length){ toast('Nothing is due for review yet: solved questions come back after 3 days.'); return; } ids.push(...pickRandom(due,4).map(q=>q.id)); }
   else   m.spec.forEach(([part,n])=>{ const pool=Q.filter(q=>(/^[A-Z][0-9]/.test(part)?q.topic===part:q.part===part)&&!ids.includes(q.id)); const fresh=pool.filter(q=>!done[q.id]); ids.push(...pickRandom(fresh.length>=n?fresh:pool,n).map(q=>q.id)); });
-  S.mock={ids,key:k,start:Date.now(),end:Date.now()+m.min*60000};
+  S.mock={ids,key:k,start:Date.now(),end:Date.now()+m.min*60000,log:{},cur:ids[0],curT:Date.now()};
   $('#modalRoot').innerHTML=''; $('#mockTimer').style.display=''; $('#mockBtn').textContent='End mock';
   S.right='work'; renderList(); openQ(ids[0],true); mockTimerTick();
   clearInterval(mockTick); mockTick=setInterval(mockTimerTick,1000);
@@ -658,18 +666,34 @@ function mockEndAsk(){
 }
 function mockFinish(timeUp){
   const m=S.mock; if(!m) return; clearInterval(mockTick);
+  if(m.cur) m.log[m.cur]=(m.log[m.cur]||0)+(Math.min(Date.now(),m.end)-m.curT);
   const used=Math.min(Date.now(),m.end)-m.start, mins=Math.floor(used/60000), secs=Math.floor(used/1000)%60;
-  const rows=m.ids.map(id=>{ const q=q_by_id(id); return `<tr><td>${esc(q.id)}</td><td>${esc(q.title)}</td><td>${done[id]?'<b style="color:var(--ok)">Solved</b>':'<span class="muted">Not solved</span>'}</td></tr>`; }).join('');
-  const n=m.ids.filter(id=>done[id]).length;
+  const fmt=ms=>{ const t=Math.round(ms/1000); return Math.floor(t/60)+'m '+String(t%60).padStart(2,'0')+'s'; };
+  const qs=m.ids.map(q_by_id);
+  const rows=qs.map(q=>`<tr><td>${esc(q.id)}</td><td>${esc(q.title)}</td><td>${fmt(m.log[q.id]||0)}</td><td>${done[q.id]?'<b style="color:var(--ok)">Solved</b>':'<span class="muted">Not solved</span>'}</td></tr>`).join('');
+  const n=qs.filter(q=>done[q.id]).length;
+  const areas={}; qs.forEach(q=>{ const nm=(PARTS[q.part]||q.part).replace(/^Part \w: /,''); const a=areas[nm]=areas[nm]||{s:0,t:0}; a.t++; if(done[q.id]) a.s++; });
+  const areaHtml=Object.entries(areas).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.s}/${v.t}</td><td><div style="height:8px;background:var(--line);border-radius:4px;width:120px"><i style="display:block;height:8px;border-radius:4px;background:${v.s===v.t?'var(--ok)':'var(--bad)'};width:${100*v.s/v.t}%"></i></div></td></tr>`).join('');
+  const missed=qs.filter(q=>q.kind==='case'&&q.case).map(q=>{ const got=rub[q.id]||[]; const miss=q.case.rubric.filter((_,i)=>!got.includes(i)); return miss.length?`<li><b>${esc(q.id)}</b>: ${miss.slice(0,4).map(esc).join('; ')}${miss.length>4?' ...':''}</li>`:''; }).join('');
+  const weak=store.get('weak',{}); const wt=new Set(); qs.forEach(q=>{ if(!done[q.id]){ weak[q.topic]=(weak[q.topic]||0)+1; wt.add(q.topic); } else if(weak[q.topic]) weak[q.topic]=Math.max(0,weak[q.topic]-1); }); store.set('weak',weak);
+  const pr={P1:0,P2:1,P3:2}, lv={E:0,M:1,A:2,S:3};
+  const next=Q.filter(q=>!done[q.id]&&!m.ids.includes(q.id)&&(wt.has(q.topic)||qs.some(x=>x.part===q.part&&!done[x.id]))).sort((a,b)=>((wt.has(b.topic)?1:0)-(wt.has(a.topic)?1:0))||((pr[a.prio]||0)-(pr[b.prio]||0))||((lv[a.level]||0)-(lv[b.level]||0))).slice(0,5);
   S.mock=null; $('#mockTimer').style.display='none'; $('#mockBtn').textContent='Mock interview';
-  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">${timeUp?'Time is up':'Mock finished'}: ${n}/${m.ids.length} solved</h2><p class="muted">Time used: ${mins}m ${secs}s of ${MOCKS[m.key].min}m. A question counts as solved when Check solution passed.</p><table class="mini"><tr><th>ID</th><th>Question</th><th>Result</th></tr>${rows}</table><p class="muted">The answer keys are unlocked now. Review every question you missed.</p><div style="text-align:right"><button class="btn pri" id="mkDone">Close</button></div></div></div>`;
+  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">${timeUp?'Time is up':'Mock finished'}: ${n}/${m.ids.length} solved</h2><p class="muted">Time used: ${mins}m ${secs}s of ${MOCKS[m.key].min}m. A question counts as solved when Check solution passed (written cases need the answer gate and 80% of the rubric).</p>
+  <b>Scorecard by area</b><table class="mini"><tr><th>Area</th><th>Solved</th><th></th></tr>${areaHtml}</table>
+  <b style="display:block;margin-top:10px">Time per question</b><table class="mini"><tr><th>ID</th><th>Question</th><th>Time</th><th>Result</th></tr>${rows}</table>
+  ${missed?`<b style="display:block;margin-top:10px">Rubric lines you did not tick</b><ul>${missed}</ul>`:''}
+  ${next.length?`<b style="display:block;margin-top:10px">Next 5 to practise</b><ul>${next.map(q=>`<li><a href="#" data-openq="${esc(q.id)}">${esc(q.id)} ${esc(q.title)}</a> <span class="muted">${esc(q.prio)}</span></li>`).join('')}</ul>`:''}
+  <p class="muted">The answer keys are unlocked. Areas you missed are weighted higher the next time you start a Spaced review.</p><div style="text-align:right"><button class="btn pri" id="mkDone">Close</button></div></div></div>`;
   $('#mkDone').onclick=()=>$('#modalRoot').innerHTML='';
+  document.querySelectorAll('[data-openq]').forEach(a=>a.onclick=e=>{ e.preventDefault(); $('#modalRoot').innerHTML=''; openQ(a.dataset.openq); });
   renderList(); renderRight();
 }
 
 /* ---------- question views ---------- */
 function openQ(id, noHash){
   const q=q_by_id(id); if(!q) return;
+  if(S.mock){ const now=Date.now(); if(S.mock.cur) S.mock.log[S.mock.cur]=(S.mock.log[S.mock.cur]||0)+(now-S.mock.curT); S.mock.cur=S.mock.ids.includes(id)?id:null; S.mock.curT=now; }
   S.qid=id; S.mode=qDefaultMode(q); S.left='problem'; S.right='work'; S.key={revealed:false, tab:null};
   if(!noHash){ try{ history.replaceState(null,'','#'+hashFor(id)); }catch(e){ location.hash=hashFor(id); } }
   renderList(); renderLeft(); renderRight();
@@ -732,7 +756,25 @@ function renderRight(){
   if(S.right==='work'){
     const modes=`<div class="modes">${ms.map(m=>`<button class="mode${S.mode===m?' on':''}" data-m="${m}">${modeLabel(m)}</button>`).join('')}<span class="spacer"></span>${q.kind==='python'?'<span class="muted">Pure Python only</span>':''}<button class="btn" id="flagBtn" title="Tell yourself this question or verdict looks wrong">${flags[q.id]?'Flagged':'Report issue'}</button><button class="btn" id="doneBtn">${done[q.id]?'Solved (undo)':'Mark as solved'}</button></div>`;
     if(S.mode==='case'){
-      body=`${modes}<div class="pb" style="display:flex;flex-direction:column"><div class="muted" style="margin-bottom:6px">Write your answer like you would say it: clarify, structure, numbers, recommendation. It is saved in this browser.</div><textarea class="ed" id="ed" spellcheck="false" style="min-height:300px;font-family:inherit"></textarea><div class="actions"><button class="btn pri" id="refBtn">Open model answer and rubric</button></div><div class="muted" id="wc"></div></div>`;
+      const heads=(q.case&&q.case.framework||[]).map(f=>f[0]);
+      body=`${modes}<div class="pb" style="display:flex;flex-direction:column">
+        <div class="card"><b>Step 1: 60-second skeleton</b><div class="muted">Bullets only, one per stage, before you write the full answer. Headings to cover: ${heads.map(h=>`<code>${esc(h)}</code>`).join(' ')}</div>
+          <textarea class="ed" id="skel" rows="5" spellcheck="false" style="min-height:110px;font-family:inherit" placeholder="- Clarify: ...&#10;- Data check: ...&#10;- Size it: ...&#10;- Segment: ...&#10;- Hypotheses: ...&#10;- Action: ..."></textarea>
+          <div class="actions"><button class="btn" id="skelBtn">Check skeleton</button><button class="btn" id="tmrBtn">Start timer</button><span class="chip" id="caTimer">0:00</span><span class="muted" id="tmrBest"></span></div><div class="muted" id="skelOut"></div></div>
+        <div class="muted" style="margin:8px 0 6px"><b>Step 2: full answer.</b> Say it like you would in the interview: clarify, structure, numbers, recommendation. Saved in this browser.</div>
+        <textarea class="ed" id="ed" spellcheck="false" style="min-height:280px;font-family:inherit"></textarea>
+        <div class="actions"><button class="btn pri" id="refBtn">Open model answer and rubric</button></div><div class="muted" id="wc"></div>
+        <details class="card" id="aiBox"><summary><b>Optional: speak it, or get an AI grade with your own key</b></summary>
+          <p class="muted" style="margin:6px 0">Your key lives only in this tab's sessionStorage: it is never saved to localStorage, never synced and is cleared when you close the tab. The case text, the rubric and your answer are sent to the provider you choose. This only works when the page can reach the internet and the host allows it (the GitHub Pages copy); offline or inside the Claude artifact the request is blocked and the local checker is all you get.</p>
+          <label class="muted">Anthropic API key <input id="aiKey" type="password" autocomplete="off" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)" placeholder="sk-ant-..."></label>
+          <label class="muted">Model <input id="aiModel" value="claude-sonnet-5-5" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)"></label>
+          <div class="actions"><button class="btn pri" id="aiBtn">AI grade my answer</button></div><div id="aiOut"></div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+          <b>Speech mode</b><div class="muted">Record yourself answering out loud. The audio stays in this tab and is not saved. Transcription uses the browser's built-in recogniser (Chrome) or, if you add an OpenAI key, Whisper.</div>
+          <label class="muted">OpenAI key (optional, for Whisper) <input id="oaKey" type="password" autocomplete="off" style="width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)" placeholder="sk-..."></label>
+          <div class="actions"><button class="btn" id="recBtn">Record</button><button class="btn" id="liveBtn">Live transcribe (browser)</button><button class="btn" id="trBtn" style="display:none">Transcribe recording (Whisper)</button></div><audio id="recAudio" controls style="display:none;width:100%;margin-top:6px"></audio><div class="muted" id="recOut"></div>
+        </details>
+        <div id="caseVerdict" class="muted"></div></div>`;
     } else if(S.mode==='predict'){
       body=`${modes}<div class="pb"><div class="card note">Write the result of this query on paper first. Enter the row count and then the rows.</div><pre class="code">${esc(q.sql)}</pre><div class="pred"><label>Row count<input id="pCount" inputmode="numeric" placeholder="e.g. 6"></label><label>Rows, one per line, comma separated. Use NULL for missing values.<textarea id="pRows" rows="8" class="mono" placeholder="1, 10, NULL"></textarea></label></div>
         <div class="actions"><button class="btn pri" id="chkPred">Check prediction</button><button class="btn" id="showAns">Show result</button></div><div id="result"></div></div>`;
@@ -751,7 +793,7 @@ function renderRight(){
   const db=$('#doneBtn'); if(db) db.onclick=()=>markDone(q,!done[q.id]);
   const fb=$('#flagBtn'); if(fb) fb.onclick=()=>flagModal(q);
   if(S.right==='work'){
-    if(S.mode==='case'){ const ed=$('#ed'); ed.value=getCode(q,'case'); const wc=()=>{ $('#wc').textContent=(ed.value.trim().split(/\s+/).filter(Boolean).length)+' words'; }; wc(); ed.addEventListener('input',()=>{ setCode(q,'case',ed.value); wc(); }); $('#refBtn').onclick=()=>{ if(S.mock){ toast('Model answer is locked during a mock interview.'); return; } S.right='key'; S.key.revealed=true; renderRight(); }; }
+    if(S.mode==='case'){ wireCaseWork(q); const ed=$('#ed'); ed.value=getCode(q,'case'); const wc=()=>{ $('#wc').textContent=(ed.value.trim().split(/\s+/).filter(Boolean).length)+' words'; }; wc(); ed.addEventListener('input',()=>{ setCode(q,'case',ed.value); wc(); }); $('#refBtn').onclick=()=>{ if(S.mock){ toast('Model answer is locked during a mock interview.'); return; } S.right='key'; S.key.revealed=true; renderRight(); }; }
     else if(S.mode==='predict'){ $('#chkPred').onclick=()=>checkPred(q); $('#showAns').onclick=()=>{ showActual(q,null); }; }
     else wireEditor(q);
   } else wireKey(q);
@@ -858,9 +900,104 @@ function caseKey(q){
 const CASE_STOP=new Set(['computes','compute','reports','report','gives','names','uses','lists','explains','mentions','correctly','states','three','clear','checks','notes','shows','either','their','properly','right','proper','looks','makes','puts','asks','keeps','about','there','which','where','while','these','those','would','should','other','after','before','between','using','within','every','being','points','point','answer','covers']);
 function caseGate(q){ const ans=(codes[codeKey(q,'case')]||'').trim(); const words=ans?ans.split(/\s+/).length:0; const sents=(ans.split(/(?<=[.!?\n])\s+/).filter(x=>x.trim().split(/\s+/).length>=5)).length;
   const ok=words>=80&&sents>=4; return {ok,words,sents,msg:`You have ${words} words in ${sents} sentences. Write at least 80 words in 4 or more full sentences, the way you would speak it in the interview.`}; }
+
+/* ---------- written cases: skeleton, evidence, verdict, timer, AI grade, speech ---------- */
+const AIG={}; /* AI grades live in memory only */
+const HEAD_STOP=new Set(['the','and','for','with','your','what','that','this','from','into','data','check']);
+function skelCheck(q){
+  const fw=(q.case&&q.case.framework)||[]; if(fw.length<3) return {ok:true,msg:''};
+  const txt=(codes[codeKey(q,'skel')]||'').toLowerCase();
+  const lines=txt.split('\n').map(x=>x.trim()).filter(x=>x.split(/\s+/).filter(Boolean).length>=2);
+  if(lines.length<4) return {ok:false,msg:`write at least 4 bullet lines (you have ${lines.length}), one per stage of your framework.`};
+  const cov=fw.map(f=>{ const w=(f[0].toLowerCase().match(/[a-z]{4,}/g)||[]).filter(x=>!HEAD_STOP.has(x)); if(!w.length) return true; return w.some(x=>txt.includes(x.slice(0,Math.max(4,x.length-2)))); });
+  const n=cov.filter(Boolean).length, need=Math.ceil(fw.length*0.6);
+  return n>=need?{ok:true,msg:'',n,t:fw.length}:{ok:false,msg:`your outline covers ${n} of ${fw.length} framework headings (needs ${need}). Missing: ${fw.filter((_,i)=>!cov[i]).map(f=>f[0]).slice(0,4).join(', ')}.`};
+}
+function evidenceMap(q, calib){
+  const g=calib?{ok:true}:caseGate(q); const ans=(calib?q.case.model.join(' '):(codes[codeKey(q,'case')]||'')).toLowerCase(); const stop=CASE_STOP;
+  const none={ok:q.case.rubric.map(()=>false),best:q.case.rubric.map(()=>0),miss:q.case.rubric.map(()=>[]),dens:0,gate:g};
+  if(!g.ok) return none;
+  const sents=ans.split(/(?<=[.!?\n])\s+/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=5);
+  const wins=sents.map((x,i)=>x+' '+(sents[i+1]||'')+' '+(sents[i+2]||''));
+  const allRub=new Set(); q.case.rubric.forEach(r=>(r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)).forEach(x=>allRub.add(x)));
+  const toks=ans.match(/[a-z]{3,}/g)||[]; const dens=toks.length?toks.filter(t=>[...allRub].some(w=>t.startsWith(w.slice(0,Math.max(5,w.length-2))))).length/toks.length:0;
+  const hasNum=/\d/.test(ans);
+  const out={ok:[],best:[],miss:[],dens,gate:g};
+  q.case.rubric.forEach(r=>{ const w=[...new Set((r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)))];
+    let best=0,bestHit=[]; wins.forEach(win=>{ const hit=w.filter(x=>win.includes(x.slice(0,Math.max(4,x.length-3)))); const sh=w.length?hit.length/w.length:0; if(sh>best){best=sh;bestHit=hit;} });
+    const needNum=/quantif|number|size|arithmetic|calculat|compute/i.test(r);
+    out.ok.push((calib||dens<=0.35)&&best>=0.4&&(!needNum||hasNum)); out.best.push(best); out.miss.push(w.filter(x=>!bestHit.includes(x))); });
+  return out;
+}
+const pct=x=>Math.round(100*x)+'%';
+function caseVerdict(q){
+  const t=q.case.rubric.length, a=rub[q.id]||[], tickPct=a.length/t, g=caseGate(q), sk=skelCheck(q);
+  const ev=evidenceMap(q), evT=a.length?a.filter(i=>ev.ok[i]).length/a.length:0, ai=AIG[q.id], aiPct=ai?ai.pct:null;
+  const base=evidenceMap(q,true).ok.filter(Boolean).length/t, evNeed=Math.min(0.6,0.8*base); /* an answer as rich as the model answer must pass */
+  const msg=[]; let solved=false;
+  if(!g.ok) msg.push(g.msg); else if(!sk.ok) msg.push('Step 1 skeleton: '+sk.msg);
+  else{
+    const selfOk=tickPct>=0.8&&evT>=evNeed, aiOk=aiPct!==null&&aiPct>=0.8; solved=selfOk||aiOk;
+    if(!solved){ if(aiPct!==null&&aiPct<0.8) msg.push(`AI score ${pct(aiPct)} is under 80%.`); if(tickPct<0.8) msg.push(`You ticked ${a.length}/${t} (need ${Math.ceil(t*0.8)}).`); else if(evT<evNeed) msg.push(`You ticked ${a.length}/${t}, but the checker finds evidence in your text for only ${pct(evT)} of the ticked lines (needs ${pct(evNeed)}). Tick only what your written answer really says.`); }
+  }
+  if(aiPct!==null&&Math.abs(aiPct-tickPct)>0.25) msg.push(`Your self-grade (${pct(tickPct)}) and the AI grade (${pct(aiPct)}) disagree by more than 25 points. Trust the lower one until you have compared line by line.`);
+  return {solved,msg,tickPct,evT,aiPct};
+}
+function showVerdict(q){ const e=$('#caseVerdict'); if(!e) return; const v=caseVerdict(q); e.innerHTML=v.solved?'<span style="color:var(--ok)"><b>Counts as solved.</b></span>'+(v.msg.length?'<br>'+v.msg.map(esc).join('<br>'):''):(v.msg.length?'<b>Not counted as solved yet:</b> '+v.msg.map(esc).join(' '):''); }
+let caseTick=null;
+function wireCaseWork(q){
+  const sk=$('#skel'); if(sk){ sk.value=getCode(q,'skel'); sk.addEventListener('input',()=>setCode(q,'skel',sk.value)); }
+  const cat=store.get('cat',{}); if(cat[q.id]&&$('#tmrBest')) $('#tmrBest').textContent='Best time: '+Math.floor(cat[q.id]/60)+':'+String(cat[q.id]%60).padStart(2,'0');
+  $('#skelBtn').onclick=()=>{ const r=skelCheck(q); $('#skelOut').innerHTML=r.ok?'<span style="color:var(--ok)"><b>Skeleton accepted.</b></span> Now write the full answer below.':`<span style="color:var(--bad)"><b>Not yet:</b> ${esc(r.msg)}</span>`; };
+  let t0=0; const tb=$('#tmrBtn'); clearInterval(caseTick);
+  tb.onclick=()=>{ if(t0){ clearInterval(caseTick); const sec=Math.round((Date.now()-t0)/1000); t0=0; tb.textContent='Start timer'; const c=store.get('cat',{}); if(!c[q.id]||sec<c[q.id]){ c[q.id]=sec; store.set('cat',c); } toast('Stopped at '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')); return; }
+    t0=Date.now(); tb.textContent='Stop timer'; caseTick=setInterval(()=>{ const sec=Math.round((Date.now()-t0)/1000), e=$('#caTimer'); if(!e){ clearInterval(caseTick); return; } e.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); e.className='chip'+(sec>300?' off':sec>120?'':' ready'); },500); };
+  const ak=$('#aiKey'); try{ ak.value=sessionStorage.getItem('dip.k')||''; $('#oaKey').value=sessionStorage.getItem('dip.ok')||''; }catch(e){}
+  ak.oninput=()=>{ try{ sessionStorage.setItem('dip.k',ak.value); }catch(e){} };
+  $('#oaKey').oninput=()=>{ try{ sessionStorage.setItem('dip.ok',$('#oaKey').value); }catch(e){} $('#trBtn').style.display=$('#oaKey').value?'':'none'; };
+  $('#trBtn').style.display=$('#oaKey').value?'':'none';
+  $('#aiBtn').onclick=()=>aiGrade(q);
+  /* speech */
+  let mr=null, chunks=[], blob=null;
+  $('#recBtn').onclick=async()=>{ const b=$('#recBtn');
+    if(mr&&mr.state==='recording'){ mr.stop(); b.textContent='Record'; return; }
+    try{ const st=await navigator.mediaDevices.getUserMedia({audio:true}); chunks=[]; mr=new MediaRecorder(st); mr.ondataavailable=e=>chunks.push(e.data);
+      mr.onstop=()=>{ st.getTracks().forEach(t=>t.stop()); blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'}); const a=$('#recAudio'); a.src=URL.createObjectURL(blob); a.style.display=''; $('#recOut').textContent='Recorded. Listen back: do you state the structure first, give numbers and end with a recommendation?'; };
+      mr.start(); b.textContent='Stop recording'; $('#recOut').textContent='Recording...'; }
+    catch(e){ $('#recOut').textContent='Recording is not available here ('+(e.message||e)+'). The microphone needs permission and a secure page.'; } };
+  $('#trBtn').onclick=async()=>{ if(!blob){ $('#recOut').textContent='Record something first.'; return; }
+    try{ const fd=new FormData(); fd.append('file',blob,'answer.webm'); fd.append('model','whisper-1'); $('#recOut').textContent='Transcribing...';
+      const r=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+$('#oaKey').value},body:fd}); const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||r.status);
+      const ed=$('#ed'); ed.value=(ed.value?ed.value+'\n':'')+j.text; setCode(q,'case',ed.value); $('#wc').textContent=ed.value.trim().split(/\s+/).filter(Boolean).length+' words'; $('#recOut').textContent='Transcript added to your answer. Edit it, then self-grade.'; }
+    catch(e){ $('#recOut').textContent='Transcription failed or was blocked: '+(e.message||e)+'. Offline copies and the Claude artifact cannot reach other hosts.'; } };
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
+  $('#liveBtn').onclick=()=>{ if(!SR){ $('#recOut').textContent='Your browser has no built-in speech recognition. Try Chrome, or record and use Whisper.'; return; }
+    if(rec){ rec.stop(); rec=null; $('#liveBtn').textContent='Live transcribe (browser)'; return; }
+    rec=new SR(); rec.continuous=true; rec.interimResults=false; rec.lang='en-IN'; rec.onresult=e=>{ const ed=$('#ed'); for(let i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal){ ed.value+=(ed.value&&!/\s$/.test(ed.value)?' ':'')+e.results[i][0].transcript.trim()+' '; } setCode(q,'case',ed.value); $('#wc').textContent=ed.value.trim().split(/\s+/).filter(Boolean).length+' words'; };
+    rec.onerror=e=>{ $('#recOut').textContent='Speech recognition error: '+e.error; }; rec.start(); $('#liveBtn').textContent='Stop live transcribe'; };
+  showVerdict(q);
+}
+async function aiGrade(q){
+  const out=$('#aiOut'); const key=($('#aiKey').value||'').trim(); const g=caseGate(q);
+  if(!g.ok){ out.innerHTML='<div style="color:var(--bad)">Write a real answer first. '+esc(g.msg)+'</div>'; return; }
+  if(!key){ out.innerHTML='<div style="color:var(--bad)">Paste your API key first. It stays in this tab only.</div>'; return; }
+  const c=q.case; const ans=codes[codeKey(q,'case')]||''; const skel=codes[codeKey(q,'skel')]||'';
+  const prompt=`You grade a data-analytics interview answer. Be strict and specific. Output ONLY JSON.\n\nCASE PROMPT:\n${q.prompt}\n\nRUBRIC LINES (index: text):\n${c.rubric.map((r,i)=>i+': '+r).join('\n')}\n\nMODEL ANSWER:\n${c.model.join('\n')}\n\nCANDIDATE SKELETON:\n${skel}\n\nCANDIDATE ANSWER:\n${ans}\n\nScore each rubric line 0 (absent), 1 (partly or vague), 2 (clearly covered with reasoning or numbers). Also judge STRUCTURE: did the answer follow clarify -> data check -> size -> segment -> hypotheses -> action (true/false each, and note which are missing), whether it used concrete numbers correctly, and whether it discussed trade-offs. JSON shape: {"scores":[...one integer per rubric line...],"structure":{"clarify":bool,"data_check":bool,"size":bool,"segment":bool,"hypotheses":bool,"action":bool},"numbers":"one or two sentences","tradeoffs":"one or two sentences","feedback":"three short, concrete improvements"}`;
+  out.innerHTML='<span class="muted">Grading...</span>';
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:($('#aiModel').value||'claude-sonnet-5-5').trim(),max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+    const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    const txt=(j.content&&j.content[0]&&j.content[0].text)||''; const m=txt.match(/\{[\s\S]*\}/); const d=JSON.parse(m?m[0]:txt);
+    const sc=(d.scores||[]).map(x=>Math.max(0,Math.min(2,Number(x)||0))); while(sc.length<c.rubric.length) sc.push(0);
+    const p=sc.slice(0,c.rubric.length).reduce((a,b)=>a+b,0)/(2*c.rubric.length); AIG[q.id]={pct:p,d};
+    const st=d.structure||{};
+    out.innerHTML=`<div><b>AI score: ${pct(p)}</b> (${sc.reduce((a,b)=>a+b,0)} of ${2*c.rubric.length})</div>${c.rubric.map((r,i)=>`<div>${sc[i]===2?'&#10003;':sc[i]===1?'&#9680;':'&#9675;'} ${sc[i]}/2 ${esc(r)}</div>`).join('')}<div style="margin-top:6px"><b>Structure</b>: ${['clarify','data_check','size','segment','hypotheses','action'].map(k=>`${st[k]?'&#10003;':'&#10007;'} ${k.replace('_',' ')}`).join(' &middot; ')}</div><div><b>Numbers</b>: ${esc(d.numbers||'')}</div><div><b>Trade-offs</b>: ${esc(d.tradeoffs||'')}</div><div><b>Feedback</b>: ${esc(d.feedback||'')}</div><div class="muted">A model graded this, so treat it as a second opinion.</div>`;
+    const v=caseVerdict(q); markDone(q,v.solved); showVerdict(q);
+  }catch(e){ out.innerHTML=`<div style="color:var(--bad)">Could not grade: ${esc(e.message||e)}. If you are offline, in the Claude artifact or behind a blocking network, the request cannot leave the page. The local rubric check still works.</div>`; }
+}
 function wireCaseKey(q){
   const upd=()=>{ const n=(rub[q.id]||[]).length, t=q.case.rubric.length; const e=$('#rbN'); if(e) e.textContent=`${n}/${t} points covered. Tick at least ${Math.ceil(t*0.8)} to count as solved. It also needs a written answer of 80+ words (you have ${caseGate(q).words}).`; };
-  document.querySelectorAll('[data-rb]').forEach(c=>c.onchange=()=>{ const a=rub[q.id]=rub[q.id]||[]; const i=Number(c.dataset.rb), k=a.indexOf(i); if(c.checked&&k<0) a.push(i); if(!c.checked&&k>=0) a.splice(k,1); store.set('rub',rub); upd(); const need=a.length>=Math.ceil(q.case.rubric.length*0.8); const g=caseGate(q); if(need&&!g.ok){ toast('Not counted as solved yet: '+g.msg); markDone(q,false); } else markDone(q, need); });
+  document.querySelectorAll('[data-rb]').forEach(c=>c.onchange=()=>{ const a=rub[q.id]=rub[q.id]||[]; const i=Number(c.dataset.rb), k=a.indexOf(i); if(c.checked&&k<0) a.push(i); if(!c.checked&&k>=0) a.splice(k,1); store.set('rub',rub); upd(); const v=caseVerdict(q); if(!v.solved&&a.length>=Math.ceil(q.case.rubric.length*0.8)) toast('Not counted as solved yet: '+v.msg[0]); markDone(q, v.solved); });
   upd();
   const kb=$('#kwBtn'); if(kb) kb.onclick=()=>{
     const out=$('#kwOut'); const g=caseGate(q);
@@ -1119,6 +1256,7 @@ function theme(t){ document.documentElement.setAttribute('data-theme',t); store.
 (function(){
   const t=store.get('theme', (window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'); theme(t);
   try{ migrate(); }catch(e){}
+  applyTrack(); { const ts=$('#trackSel'); ts.value=store.get('track','all'); ts.onchange=()=>{ store.set('track',ts.value); applyTrack(); renderList(); toast(ts.value==='all'?'All questions in the default order':'Track set: the list is reordered and DSA extras are marked P2 for this role.'); }; }
   setTimeout(()=>{ try{ const n=Object.keys(done).length, le=Number(localStorage.getItem('dip.lastExport'))||0; if(n>=10&&!SYNC.ready&&Date.now()-le>7*864e5) toast('You have '+n+' solved questions stored only in this browser. Progress, then Export, saves a backup.'); }catch(e){} },6000);
   $('#mockBtn').onclick=mockModalOpen; $('#mockTimer').onclick=mockEndAsk;
   $('#progBtn').onclick=progressModal; syncInit();

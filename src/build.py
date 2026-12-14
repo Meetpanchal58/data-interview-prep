@@ -195,6 +195,8 @@ for q in out:
         for ln in q['tests'].split('\n'):
             m=re.match(r'assert\s+(.+?)\s*==\s*(.+)$',ln.strip())
             if m and '(' in m.group(1) and len(m.group(1))<70: q['example']={'call':m.group(1),'out':m.group(2)}; break
+from difficulty import relabel
+relabel(out)
 data={'lessons':L,'tables':TABLES,'topics':{k:{'part':v[0],'title':v[1],'total':sum(1 for q in out if q['topic']==k),'concepts':v[3],'gotchas':v[4]} for k,v in TOPICS.items()},'questions':out}
 json.dump(data,open('data.json','w'),ensure_ascii=False)
 if bad: sys.exit(1)
