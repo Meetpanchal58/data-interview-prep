@@ -98,6 +98,7 @@ print('questions',len(out),'bad',bad+bad_plan)
 for q in out:
     if q['part'] in 'AO' and q['id'][:3] in ('A11','A12'): print(q['id'],q['expected']['cols'],len(q['expected']['rows']),q['expected']['rows'][:3])
 import lessons_all
+DMAP={'D1':['diagnose','pct'],'D2':['abtest','hyp'],'D3':['incrementality','abtest'],'D4':['abtest','unitecon'],'D5':['leak','regress'],'D6':['pct','groupby'],'D7':['unitecon','diagnose'],'D8':['didcausal','abtest'],'D9':['forecast'],'D10':['dashboard'],'D11':['ltvattr','incrementality']}
 from lesson_engine import build_all
 L=build_all()
 PL={}
@@ -106,7 +107,8 @@ for ln in open('plans.txt'):
     if ln:
         a=[x.strip() for x in ln.split('|')]; PL[a[0]]=a
 for q in out:
-    if q['part']=='D': continue
+    if q['part']=='D':
+        q['lessons']=DMAP.get(q['topic'],[]); continue
     a=PL[q['id']]; q['lessons']=[x.strip() for x in a[1].split(',')]; q['plan']=[s.strip() for s in a[2].split(' ; ')]; q['check']=a[3]
 for n,t in TABLES.items():
     if t.get('gen_sql'):

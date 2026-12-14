@@ -598,3 +598,17 @@ for _q in QUESTIONS:
     if _q['id'] in PGREF:
         _q['modes']=['sql','postgres']; _q['pg']=PGREF[_q['id']]
         _q['starter_pg']='-- Write the PostgreSQL version\nSELECT ...'
+
+from content14 import QS14
+QUESTIONS.extend(QS14)
+TOPICS["D7"]=("D","Growth, pricing and launch decisions",8,["Define goal, primary metric and guardrails.","Do the arithmetic: break-even, margin, incremental volume.","Test before rolling out; judge on profit."],["Judging by orders or conversion alone.","Ignoring margin and basket effects.","No decision rule."])
+TOPICS["D8"]=("D","Causal inference and advanced experiments",7,["Difference-in-differences needs parallel trends.","CUPED uses pre-experiment data to cut variance.","Network effects need cluster or switchback tests; always check SRM."],["Before-after without a control.","Peeking at results.","Treating correlation as causation."])
+TOPICS["D9"]=("D","Time series and forecasting",5,["Backtest with time-based splits.","Beat a seasonal baseline first.","WAPE and bias beat MAPE for mixed volumes."],["Random train-test split.","Comparing adjacent months for seasonal data.","Point forecast with no range."])
+TOPICS["D10"]=("D","Dashboards, KPIs and stakeholders",6,["Start from decisions, not metrics.","One definition per metric.","Lead with the recommendation, then impact, then uncertainty."],["Cramming every metric.","Defensive tone.","Different definitions across reports."])
+TOPICS["D11"]=("D","Marketing analytics: LTV, attribution, promos",5,["LTV on contribution margin with cohort curves.","Attribution is not incrementality.","Promo profit = incremental margin minus discount on baseline orders."],["Using revenue instead of margin.","Last click as truth.","No holdout."])
+
+from content15 import TABLES15, QS15
+TABLES.update(TABLES15); QUESTIONS.extend(QS15)
+TOPICS["D8"]=("D",TOPICS["D8"][1],8,TOPICS["D8"][3],TOPICS["D8"][4])
+TOPICS["D9"]=("D",TOPICS["D9"][1],6,TOPICS["D9"][3],TOPICS["D9"][4])
+TOPICS["D11"]=("D",TOPICS["D11"][1],6,TOPICS["D11"][3],TOPICS["D11"][4])
