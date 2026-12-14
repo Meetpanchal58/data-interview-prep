@@ -12,3 +12,6 @@ PGREF = {
 "A13-11":"SELECT order_id, (order_date::date + 7) AS due FROM orders ORDER BY order_id",
 "A13-12":"SELECT n, n * n AS square FROM generate_series(1, 5) AS n",
 }
+
+from content13b import PGREF2
+PGREF.update(PGREF2)
