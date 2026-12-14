@@ -285,9 +285,9 @@ const q_by_id = id => Q.find(q=>q.id===id);
 function hashFor(id){ return id.toLowerCase(); }
 function qDefaultMode(q){ return q.modes?q.modes[0]: q.part==='O' ? 'predict' : q.part==='A' ? 'sql' : q.part==='D' ? 'case' : 'python'; }
 function modesFor(q){ return q.modes?q.modes: q.part==='D' ? ['case'] : q.part==='O' ? ['predict','pandas','sql'] : q.part==='A' ? ['sql','pandas'] : ['python']; }
-function modeLabel(m){ return {predict:'Output prediction', pandas:'Python (pandas)', sql:'SQL (SQLite)', python:'Python', case:'Your written answer'}[m]; }
+function modeLabel(m){ return {predict:'Output prediction', pandas:'Python (pandas)', sql:'SQL (SQLite)', python:'Python', case:'Your written answer', postgres:'PostgreSQL (real engine)'}[m]; }
 function codeKey(q,m){ return q.id+':'+m; }
-function getCode(q,m){ const k=codeKey(q,m); if(codes[k]!==undefined) return codes[k]; return m==='sql'?q.starter_sql: m==='pandas'?q.starter_pandas : q.starter; }
+function getCode(q,m){ const k=codeKey(q,m); if(codes[k]!==undefined) return codes[k]; return m==='sql'?q.starter_sql: m==='pandas'?q.starter_pandas : m==='postgres'?q.starter_pg : q.starter; }
 function setCode(q,m,v){ codes[codeKey(q,m)] = v; store.set('code', codes); }
 
 /* ---------- engines ---------- */
@@ -397,6 +397,28 @@ async function runSql(q, code){
   } catch(e){ return {error:String(e.message||e)}; }
   finally{ db.close(); }
 }
+function ensurePg(){
+  const e=eng.pg=eng.pg||{p:null};
+  if(!e.p){ e.p=(async()=>{ const base=new URL('pg/',document.baseURI).href;
+    const [mod,wasm,data]=await Promise.all([import(base+'index.js'), fetch(base+'postgres.wasm').then(r=>r.arrayBuffer()), fetch(base+'postgres-data.wasm').then(r=>r.blob())]);
+    const wasmModule=await WebAssembly.compile(wasm);
+    return {PGlite:mod.PGlite, wasmModule, fsBundle:data}; })().catch(err=>{ eng.pg.p=null; throw err; }); }
+  return e.p;
+}
+function pgConv(v,type){ if(v===null||v===undefined) return null; if(typeof v==='bigint') return Number(v); if(v instanceof Date){ const s=v.toISOString(); return s.endsWith('T00:00:00.000Z')?s.slice(0,10):s; } if(type===1700&&typeof v==='string') return Number(v); return v; }
+async function runPg(q, code){
+  const {PGlite,wasmModule,fsBundle}=await ensurePg();
+  const db=await PGlite.create({wasmModule,fsBundle});
+  try{
+    for(const n of q.tables){ const t=D.tables[n]; await db.exec(`CREATE TABLE ${n} (${t.cols.map(c=>c.name+' '+c.type).join(', ')})`); for(const r of t.rows) await db.query(`INSERT INTO ${n} VALUES (${t.cols.map((_,i)=>'$'+(i+1)).join(',')})`, r); }
+    const t0=performance.now(); const stmts=code.split(';').map(x=>x.trim()).filter(Boolean); if(!stmts.length) return {error:'Write a query first.'};
+    for(const st of stmts.slice(0,-1)) await db.exec(st);
+    const res=await db.query(stmts[stmts.length-1],[],{rowMode:'array'});
+    if(!res.fields||!res.fields.length) return {error:'The query returned no result set. End with a SELECT statement.'};
+    return {cols:res.fields.map(f=>f.name), rows:res.rows.map(r=>r.map((v,i)=>pgConv(v,res.fields[i].dataTypeID))), ms:performance.now()-t0};
+  }catch(e){ return {error:String(e.message||e)}; }
+  finally{ try{ await db.close(); }catch(_){} }
+}
 async function runPandas(q, code){
   const py = await ensurePy(['numpy','pandas']);
   const spec={}; q.tables.forEach(n=>{ const t=D.tables[n]; spec[n]=t.gen_py?{gen:t.gen_py}:{cols:t.cols.map(c=>c.name), rows:t.rows}; });
@@ -404,7 +426,9 @@ async function runPandas(q, code){
   return JSON.parse(out);
 }
 async function runPython(q, code, noTests){
-  const py = await ensurePy(['numpy']);
+  let py;
+  try{ py = await ensurePy(['numpy'].concat(q.needs||[])); }
+  catch(e){ if(q.needs&&q.needs.length) return {ok:false, error:'scikit-learn is not available in this copy of the app. It is bundled only in the GitHub Pages version (meetpanchal58.github.io/data-interview-prep). Open that site to run this question.'}; throw e; }
   return JSON.parse(py.globals.get('_run_py')(code, noTests?'':q.tests));
 }
 
@@ -579,6 +603,7 @@ function renderLeft(){
   if(S.left==='problem'){
     body=`<h1>${esc(q.title)}</h1><div class="meta">${qBadges(q)}<span class="muted">${q.id} · ${esc(D.topics[q.topic].title)}</span></div>
       <div class="card"><b>Task</b><p style="margin:6px 0 0">${esc(q.prompt)}</p></div>
+      ${q.pg?`<div class="card"><b>Two engines</b><p style="margin:6px 0 0">Solve it for SQLite in the SQL tab, then switch to the PostgreSQL tab, which runs real Postgres in your browser (the first load downloads about 13 MB). Both are checked against the same expected rows.</p></div>`:''}
       <div class="card note"><b>Interview context</b><p style="margin:6px 0 0">${esc(q.context)}</p></div>
       ${q.kind==='case'&&q.sql?`<div class="card"><b>Part 1: compute (checked automatically)</b>${schemaHtml(q)}<div class="cols">Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Use the SQL or pandas tab, then press Check solution.</div></div><div class="card"><b>Part 2: interpret (self-graded)</b><p style="margin:6px 0 0">Switch to "Your written answer", write what the numbers mean and what you would do, then open the answer key and tick the rubric points. A case counts as solved at 80% of the points.</p></div>`:q.kind==='case'?`<div class="card"><b>How this round works</b><p style="margin:6px 0 0">Write your answer in the right pane as you would say it in the interview (structure first, then numbers). Then open the answer key, compare with the model answer and tick the rubric points you covered.</p></div>`:q.kind==='python'?`<div class="card"><b>Function</b><pre class="code">${esc(q.starter)}</pre><div class="muted">Pure Python. Tests run against <code>${esc(q.func)}</code>.</div></div>`
         :`<div class="card"><b>Input schema</b>${schemaHtml(q)}<b>Output</b><div class="cols">${q.kind==='predict'?'Predict the rows first. The expected output is revealed after you check.':`Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Assign a DataFrame to <code>result</code> in pandas.`}</div></div>`}
@@ -613,7 +638,7 @@ function renderRight(){
       body=`${modes}<div class="pb"><div class="card note">Write the result of this query on paper first. Enter the row count and then the rows.</div><pre class="code">${esc(q.sql)}</pre><div class="pred"><label>Row count<input id="pCount" inputmode="numeric" placeholder="e.g. 6"></label><label>Rows, one per line, comma separated. Use NULL for missing values.<textarea id="pRows" rows="8" class="mono" placeholder="1, 10, NULL"></textarea></label></div>
         <div class="actions"><button class="btn pri" id="chkPred">Check prediction</button><button class="btn" id="showAns">Show result</button></div><div id="result"></div></div>`;
     } else {
-      const lang=S.mode==='sql'?'SQL':S.mode==='pandas'?'pandas':'Python';
+      const lang=S.mode==='sql'?'SQL (SQLite)':S.mode==='postgres'?'PostgreSQL':S.mode==='pandas'?'pandas':'Python';
       body=`${modes}<div class="pb" style="display:flex;flex-direction:column"><div class="muted" style="margin-bottom:6px">${lang} editor. Ctrl/Cmd+Enter runs.${S.mode==='pandas'?' Tables are DataFrames named like the schema. Assign your answer to <code>result</code>.':''}</div>
         <textarea class="ed" id="ed" spellcheck="false"></textarea>
         <div class="actions"><button class="btn pri" id="runBtn">Run</button><button class="btn ok" id="chkBtn">Check solution</button><button class="btn" id="refBtn">Show reference solution</button><button class="btn" id="resetBtn">Reset code</button></div><div id="result"></div></div>`;
@@ -661,7 +686,7 @@ async function run(q, check){
       else setRes(`<h3>${check?'Not yet':'Error'}</h3><pre class="mono">${esc(r.error)}</pre>${r.out?`<b>Printed</b><pre class="mono">${esc(r.out)}</pre>`:''}`,'fail');
       return;
     }
-    const got = S.mode==='sql' ? await runSql(q, code) : await runPandas(q, code);
+    const got = S.mode==='sql' ? await runSql(q, code) : S.mode==='postgres' ? await runPg(q, code) : await runPandas(q, code);
     if(got.error){ setRes(`<h3>Error</h3><pre class="mono">${esc(got.error)}</pre>`,'fail'); return; }
     if(got.noresult){ if(check){ setRes('<h3>Not yet</h3><div>Assign your final answer to a variable named <code>result</code> (a DataFrame), then press Check.</div>'+(got.out?`<b>Printed</b><pre class="mono">${esc(got.out)}</pre>`:''),'fail'); } else setRes(`<h3>Run output</h3>${got.out?`<pre class="mono">${esc(got.out)}</pre>`:'<div class="muted">Nothing to show. Use print(df) or end with a variable name (like a notebook) to preview it.</div>'}`); return; }
     if(!check){ setRes(`<h3>Output (${got.rows.length} row${got.rows.length===1?'':'s'})</h3>${tableHtml(got.cols,got.rows,50)}${got.plan?`<b style="display:block;margin-top:8px">Query plan</b><div class="plan">${esc(got.plan)}</div><div class="muted">Query time: ${got.ms.toFixed(1)} ms</div>`:''}${got.secs!==undefined&&q.max_secs?`<div class="muted">Ran in ${(got.secs*1000).toFixed(0)} ms (limit ${(q.max_secs*1000).toFixed(0)} ms)</div>`:''}${got.out?`<b>Printed</b><pre class="mono">${esc(got.out)}</pre>`:''}`); return; }
@@ -682,8 +707,8 @@ async function run(q, check){
     if(c.ok&&q.kind==='case') toast('Numbers match. Now write your interpretation and self-grade it in the answer key.');
     else if(c.ok) markDone(q,true);
   } catch(err){
-    if(check) selfCheck(q, 'The in-browser '+(S.mode==='sql'?'SQL':'Python')+' engine could not load here ('+(err.message||err)+').');
-    else setRes(`<h3>Engine unavailable</h3><p style="margin:0">The in-browser ${S.mode==='sql'?'SQL':'Python'} engine could not load (${esc(err.message||err)}). Use Check solution for a self-check against the reference.</p>`,'info');
+    if(check) selfCheck(q, 'The in-browser '+(S.mode==='sql'?'SQL':S.mode==='postgres'?'PostgreSQL':'Python')+' engine could not load here ('+(err.message||err)+').');
+    else setRes(`<h3>Engine unavailable</h3><p style="margin:0">The in-browser ${S.mode==='sql'?'SQL':S.mode==='postgres'?'PostgreSQL':'Python'} engine could not load (${esc(err.message||err)}). Use Check solution for a self-check against the reference.</p>`,'info');
   }
 }
 function parsePredRows(txt){
@@ -720,8 +745,8 @@ function wireCaseKey(q){
   const kb=$('#kwBtn'); if(kb) kb.onclick=()=>{
     const ans=(codes[codeKey(q,'case')]||'').toLowerCase(); const out=$('#kwOut');
     if(ans.trim().split(/\s+/).length<15){ out.textContent='Write your answer first (at least a few sentences), then check it.'; return; }
-    const stop=new Set(['about','their','there','which','where','while','these','those','would','should','other','after','before','between','using','within','every','being','points','point','answer','covers','mentions','gives','names','states']);
-    out.innerHTML=q.case.rubric.map((r,i)=>{ const w=[...new Set((r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)))]; const hit=w.filter(x=>ans.includes(x.slice(0,Math.max(5,x.length-2)))); const ok=w.length?hit.length/w.length>=0.4:false; return `<div>${ok?'&#10003; likely covered':'&#9675; check this'}: ${esc(r)}</div>`; }).join('')+'<div style="margin-top:6px">This is a keyword match only. Judge the quality yourself, then tick the points you really covered.</div>';
+    const stop=new Set(['computes','compute','reports','report','gives','names','uses','lists','explains','mentions','correctly','states','three','clear','checks','notes','shows','either','their','properly','right','proper','looks','makes','puts','asks','keeps','about','their','there','which','where','while','these','those','would','should','other','after','before','between','using','within','every','being','points','point','answer','covers','mentions','gives','names','states']);
+    out.innerHTML=q.case.rubric.map((r,i)=>{ const w=[...new Set((r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)))]; const hit=w.filter(x=>ans.includes(x.slice(0,Math.max(5,x.length-2)))); const miss=w.filter(x=>!hit.includes(x)); const share=w.length?hit.length/w.length:0; const ok=share>=0.6; const tag=share>=0.6?'&#10003; covered':share>=0.3?'&#9680; partly covered':'&#9675; missing'; return `<div>${tag}: ${esc(r)}${ok||!miss.length?'':`<div class="muted" style="margin-left:16px">Not found in your answer: ${miss.slice(0,6).map(esc).join(', ')}</div>`}</div>`; }).join('')+(()=>{ const n=q.case.rubric.length; return ''; })()+'<div style="margin-top:6px">A point counts as covered when 60% of its key words appear. This is a keyword match only. Judge the quality yourself, then tick the points you really covered.</div>';
   };
 }
 function keyHtml(q){
@@ -729,7 +754,7 @@ function keyHtml(q){
   if(!S.key.revealed) return `<div class="pb"><div class="card"><h2>Solution answer key</h2><p class="muted">Try the problem first. The reference solution${q.kind==='python'?'':'s'} and the edge-case explanation are hidden until you reveal them.</p><button class="btn pri" id="reveal">Reveal solution</button></div></div>`;
   const ms = q.modes ? q.modes : q.kind==='python' ? ['python'] : ['sql','pandas'];
   const tab = S.key.tab && ms.includes(S.key.tab) ? S.key.tab : ms[0];
-  const code = tab==='sql'?q.sql: tab==='pandas'?q.pandas: q.ref;
+  const code = tab==='sql'?q.sql: tab==='pandas'?q.pandas: tab==='postgres'?q.pg: q.ref;
   return `<div class="modes">${ms.map(m=>`<button class="mode${tab===m?' on':''}" data-k="${m}">${modeLabel(m)}</button>`).join('')}</div><div class="pb">
     <pre class="code">${esc(code)}</pre>
     <div class="actions"><button class="btn" id="loadRef">Load into editor</button></div>
@@ -740,7 +765,7 @@ function wireKey(q){
   if(q.kind==='case'){ wireCaseKey(q); return; }
   const r=$('#reveal'); if(r) r.onclick=()=>{S.key.revealed=true;renderRight();};
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.key.tab=b.dataset.k;renderRight();});
-  const l=$('#loadRef'); if(l) l.onclick=()=>{ const kms=q.modes?q.modes.filter(x=>x!=='case'):q.kind==='python'?['python']:['sql','pandas']; const m=S.key.tab&&kms.includes(S.key.tab)?S.key.tab:kms[0]; setCode(q,m,m==='sql'?q.sql:m==='pandas'?q.pandas:q.ref); S.mode=m; S.right='work'; renderRight(); toast('Reference loaded into the editor'); };
+  const l=$('#loadRef'); if(l) l.onclick=()=>{ const kms=q.modes?q.modes.filter(x=>x!=='case'):q.kind==='python'?['python']:['sql','pandas']; const m=S.key.tab&&kms.includes(S.key.tab)?S.key.tab:kms[0]; setCode(q,m,m==='sql'?q.sql:m==='pandas'?q.pandas:m==='postgres'?q.pg:q.ref); S.mode=m; S.right='work'; renderRight(); toast('Reference loaded into the editor'); };
 }
 
 
