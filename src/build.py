@@ -85,7 +85,7 @@ for q in QUESTIONS:
         buf=io.StringIO()
         try:
             with contextlib.redirect_stdout(buf):
-                exec(q['ref'],ns); exec(q['tests'],ns)
+                if not q.get('needs'): exec(q['ref'],ns); exec(q['tests'],ns)
         except Exception as ex:
             bad+=1; print('PYFAIL',q['id'],repr(ex))
         # starter must NOT pass

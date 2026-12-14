@@ -588,3 +588,13 @@ TOPICS["D6"]=("D","Analysis cases: compute, then interpret",6,["Compute the numb
 from content11 import QS11
 QUESTIONS.extend(QS11)
 TOPICS["A13"]=("A",TOPICS["A13"][1],12,TOPICS["A13"][3],TOPICS["A13"][4])
+
+from content12 import QS12
+QUESTIONS.extend(QS12)
+TOPICS["C8"]=("C","scikit-learn workflow (GitHub Pages version)",5,["Pipeline: scaler and model fit together, so no leakage.","train_test_split(stratify=y) keeps class ratios.","cross_val_score with an explicit KFold or StratifiedKFold.","OneHotEncoder(handle_unknown='ignore') for unseen categories."],["Fit preprocessing on training data only.","Unshuffled KFold on sorted data can hide a class.","scikit-learn runs only on the GitHub Pages site; the Claude artifact cannot host it."])
+
+from content13 import PGREF
+for _q in QUESTIONS:
+    if _q['id'] in PGREF:
+        _q['modes']=['sql','postgres']; _q['pg']=PGREF[_q['id']]
+        _q['starter_pg']='-- Write the PostgreSQL version\nSELECT ...'

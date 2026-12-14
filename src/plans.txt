@@ -268,3 +268,8 @@ A13-12 | order | Write a recursive CTE. ; Stop at five. ; Square it. | Five rows
 C3-12 | listops | Sort by distance. ; Take k. ; Vote with a tie rule. | Ties follow the nearest.
 C5-5 | descstat | Compute DCG. ; Compute the ideal DCG. ; Divide. | Perfect order gives 1.0.
 C5-6 | listops | Build item vectors. ; Score unseen items by cosine. ; Sort and cut. | Seen items are excluded.
+C8-1 | descstat | Build the Pipeline. ; Fit on training data. ; Score on test data. | Perfect separation gives 1.0.
+C8-2 | descstat | Split indices with stratify. ; Count test labels. ; Return a dict. | Ratios match the original.
+C8-3 | descstat | Create the tree. ; Use KFold without shuffle. ; Average the scores. | Sorted data hides a class.
+C8-4 | descstat | Call the metric function. ; Set zero_division. ; Round the three values. | No predicted positives gives 0.0.
+C8-5 | listops | Fit the encoder. ; Transform new values. ; Convert to ints. | Unseen is all zeros.
