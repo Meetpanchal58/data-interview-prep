@@ -11,7 +11,7 @@ Open the GitHub Pages site (Settings > Pages > Deploy from branch `main`, folder
 - Real PostgreSQL (PGlite, in-browser) mode on the dialect questions (A13), alongside SQLite
 - scikit-learn exercises (C8) run in the browser; scikit-learn is bundled only in this GitHub Pages copy (about 122 MB of Pyodide files)
 - Check solutions for SQL, pandas and Python, with query-plan and run-time checks on large tables
-- Visual walkthrough and prerequisite notes for every question
+- Class-style prerequisite notes for every question: idea from zero, SQL steps, pandas steps (each with real output), a solved class example, common mistakes; the question itself is the take-home
 - Timed mock rounds and spaced review
 - Written cases with a rubric and stricter keyword check (60% coverage, lists missing terms)
 - **Report issue** on any question: flags are saved in your progress export
@@ -25,4 +25,4 @@ d=open('data.json').read().replace('</','<\\/'); s=open('template.html').read()
 open('../index.html','w').write(s.replace('/*__DATA__*/null',d))
 PY
 ```
-`src/content*.py` hold the questions, `src/lessons.py` the notes, `src/plans.txt` the step plans. `tests/` has the Pyodide and browser checks.
+`src/content*.py` hold the questions, `src/lessons_*.py` the class notes (run through `src/lesson_engine.py`, which executes every SQL and pandas example so the outputs shown are real), `src/plans.txt` the step plans. `tests/` has the Pyodide and browser checks.

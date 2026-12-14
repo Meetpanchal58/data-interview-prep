@@ -97,7 +97,9 @@ for q in QUESTIONS:
 print('questions',len(out),'bad',bad+bad_plan)
 for q in out:
     if q['part'] in 'AO' and q['id'][:3] in ('A11','A12'): print(q['id'],q['expected']['cols'],len(q['expected']['rows']),q['expected']['rows'][:3])
-from lessons import L
+import lessons_all
+from lesson_engine import build_all
+L=build_all()
 PL={}
 for ln in open('plans.txt'):
     ln=ln.strip()
