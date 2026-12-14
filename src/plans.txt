@@ -91,7 +91,7 @@ B2-7 | dp | Keep the best sum of a subarray ending here. ; cur = max(x, cur + x)
 B2-8 | prefix | Left pass: product of everything before each index. ; Right pass: multiply by product of everything after. | No division.
 B2-9 | twoptr | Start with pointers at both ends. ; Compute the area. ; Move the shorter side inward. | O(n).
 B2-10 | twoptr | Sort. ; Fix the first number. ; Two pointers on the rest. ; Skip duplicates. | No repeated triplets.
-B2-11 | window | Expand the window to the right. ; If a character repeats inside the window, move the left edge past its last position. ; Track the longest window. | 'abba' gives 2.
+B2-11 | slidewin | Expand the window to the right. ; If a character repeats inside the window, move the left edge past its last position. ; Track the longest window. | 'abba' gives 2.
 B3-1 | heap | Keep a min-heap of size k. ; Push each number; pop if size exceeds k. ; The top is the kth largest. | O(n log k).
 B3-13 | binsearch | At each step find the sorted half. ; Check if the target lies in it. ; Discard the other half. | O(log n).
 B3-15 | twoptr | Three pointers low, mid, high. ; 0 goes left, 2 goes right, 1 stays. ; Finish when mid passes high. | One pass, in place.
