@@ -622,3 +622,12 @@ QUESTIONS.extend(QS17)
 TOPICS["D12"]=("D","Behavioural (STAR) questions",15,["Use I, not we.","Quantify the result.","Pick stories with real tension."],["Vague stories.","No result.","Blaming others."])
 TOPICS["D14"]=("D","LLM and RAG evaluation",10,["Separate retrieval from generation.","Calibrate any LLM judge on human labels.","Test sets must be representative."],["Judging by demos.","One aggregate score.","Tiny test sets."])
 TOPICS["D15"]=("D","BI and data modelling",8,["Start from the decision.","Define the grain and metrics.","Add data checks."],["Chart-first design.","No definitions.","Ignoring refresh and quality."])
+
+from content18 import QS18
+QUESTIONS.extend(QS18)
+TOPICS["C9"]=("C","ML and forecasting from scratch",12,["Split on impurity; K-means alternates assign and update.","Gradient of log-loss is mean((p-y)x).","Out-of-fold encoding avoids leakage.","Beat naive and seasonal naive first; MASE is scale-free."],["Leaky target encoding.","Contiguous folds on sorted data.","MAPE with zeros."])
+TOPICS["C10"]=("C","Experiment statistics",10,["Bayesian probability of being better; non-parametric tests.","Delta method for ratio metrics.","BH for many metrics.","MDE scales with 1/sqrt(n); CUPED cuts variance."],["Peeking.","Sample ratio mismatch ignored.","Session-level ratio errors."])
+
+from content19 import TABLES19, QS19
+TABLES.update(TABLES19); QUESTIONS.extend(QS19)
+TOPICS["A14"]=("A","Dirty data at 60k rows",24,["List distinct values before grouping text columns.","Normalise dates, case and whitespace first; count what parsing drops.","De-duplicate before joining.","State how NULLs are treated."],["Raw DD/MM/YYYY text sorts wrongly.","Re-loaded rows inflate counts and joins.","NOT LIKE on NULL drops rows."])
