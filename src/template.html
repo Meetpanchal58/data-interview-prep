@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Interview Prep Workspace</title>
+<meta name="claude:search" content="Interactive interview practice workspace for data analyst and data scientist candidates, in the style of StrataScratch. Filter questions by part, topic, difficulty and priority, read prerequisite theory, solve in pandas or SQLite or Python in the browser, check answers, and track progress. Also known as a coding interview practice app or SQL and pandas practice site.">
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--panel2:#f0f2f5;--text:#1b2430;--muted:#657084;--line:#dde1e8;--accent:#3b6df0;--accent2:#e8eefe;--ok:#14803c;--okbg:#e3f6e9;--bad:#b42318;--badbg:#fdeceb;--warn:#9a6700;--warnbg:#fff4d6;--code:#0f1724;--codebg:#f4f6fa}
+[data-theme=dark]{--bg:#0e131b;--panel:#161d28;--panel2:#1d2633;--text:#e6ebf3;--muted:#93a0b4;--line:#2a3545;--accent:#6c93ff;--accent2:#1d2a4a;--ok:#4cc27a;--okbg:#12301e;--bad:#ff8a80;--badbg:#3a1a18;--warn:#f0c14b;--warnbg:#3a3010;--code:#e6ebf3;--codebg:#10161f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+code,pre,textarea,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{height:52px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.logo span{color:var(--accent)}
+.tabs{display:flex;gap:4px}
+.tab{border:0;background:none;padding:6px 12px;border-radius:6px;color:var(--muted)}
+.tab.on{background:var(--accent2);color:var(--accent);font-weight:600}
+.spacer{flex:1}
+.prog{display:flex;align-items:center;gap:8px;min-width:200px}
+.bar{flex:1;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.chip{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.chip.ready{background:var(--okbg);color:var(--ok);border-color:transparent}
+.chip.off{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.ibtn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 10px}
+.ibtn:hover{background:var(--panel2)}
+.app{display:grid;grid-template-columns:290px minmax(0,1fr) minmax(0,1fr);height:calc(100vh - 52px)}
+.side,.pane{overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
+.pane{background:var(--bg);padding:0;display:flex;flex-direction:column;min-width:0}
+.sidehead{padding:12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;top:0;background:var(--panel);z-index:2}
+.sidehead input,.sidehead select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.sidehead .full{grid-column:1/-1}
+.tg{padding:8px 12px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.qi{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;border-left:3px solid transparent;cursor:pointer;width:100%;text-align:left;background:none;border-top:0;border-right:0;border-bottom:0}
+.qi:hover{background:var(--panel2)}
+.qi.on{background:var(--accent2);border-left-color:var(--accent)}
+.qi .t{flex:1;min-width:0}
+.qi .t b{display:block;font-weight:600;line-height:1.3}
+.qi .t small{color:var(--muted)}
+.tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:2px}
+.tick.on{background:var(--ok);border-color:var(--ok);position:relative}
+.tick.on::after{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.badge{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.p1{color:#b42318;border-color:#f3c0bb;background:var(--badbg)}
+.badge.p2{color:var(--warn);background:var(--warnbg);border-color:transparent}
+.badge.E{color:#0b7a53;background:#d9f5e8;border-color:transparent}.badge.M{color:var(--ok);background:var(--okbg);border-color:transparent}
+.badge.A{color:#6d28d9;background:#efe7ff;border-color:transparent}
+[data-theme=dark] .badge.A{background:#2a2147;color:#c4b0ff}
+.badge.S{color:#0e7490;background:#dff6fb;border-color:transparent}
+.muted{color:var(--muted)}
+.empty{padding:6px 12px 8px 40px;font-size:12px;color:var(--muted)}
+.ph{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.pt{border:0;background:none;padding:7px 12px;border-bottom:2px solid transparent;color:var(--muted)}
+.pt.on{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
+.pb{padding:16px 18px;overflow:auto;flex:1;min-height:0}
+.pane.left{border-right:1px solid var(--line)}
+h1,h2,h3{margin:0 0 8px;line-height:1.25}
+h1{font-size:20px}h2{font-size:16px}h3{font-size:14px}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 12px}
+.card.note{background:var(--accent2);border-color:transparent}
+details{margin:0 0 10px}summary{cursor:pointer;color:var(--accent)}
+table.t{border-collapse:collapse;width:100%;font-size:12.5px}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:left;white-space:nowrap}
+table.t th{background:var(--panel2);font-weight:600}
+table.t td.nul{color:var(--muted);font-style:italic}
+.tw{overflow:auto;max-width:100%;margin-bottom:6px}
+.cols{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.cols code{background:var(--codebg);padding:0 4px;border-radius:3px;color:var(--text)}
+pre.code{background:var(--codebg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0 0 10px;overflow:auto;font-size:12.5px;color:var(--code);white-space:pre-wrap;word-break:break-word}
+.modes{display:flex;gap:6px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.mode{border:1px solid var(--line);background:var(--panel);padding:4px 12px;border-radius:6px}
+.mode.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+textarea.ed{width:100%;min-height:200px;flex:1;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--codebg);color:var(--code);font-size:13px;line-height:1.5;tab-size:4;outline:none}
+textarea.ed:focus{border-color:var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 14px;font-weight:600}
+.btn:hover{background:var(--panel2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.res{border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:10px 12px;margin-top:6px}
+.res.pass{border-color:var(--ok);background:var(--okbg)}
+.res.fail{border-color:var(--bad);background:var(--badbg)}
+.res.info{border-color:var(--warn);background:var(--warnbg)}
+.res h3{margin-bottom:4px}
+.res pre{white-space:pre-wrap;margin:6px 0 0;font-size:12px}
+.pred{display:grid;gap:8px}
+.pred input,.pred textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--codebg);color:var(--code);font:13px ui-monospace,Menlo,monospace}
+.guide{max-width:880px;margin:0 auto;padding:18px}
+.guide .part{margin-top:22px;border-top:2px solid var(--line);padding-top:8px}
+.guide ul{margin:4px 0 10px;padding-left:20px}
+.topic{break-inside:avoid;margin-bottom:14px}
+.modal{position:fixed;inset:0;background:rgba(10,14,20,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal>div{background:var(--panel);border-radius:10px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;border:1px solid var(--line)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 14px;border-radius:8px;z-index:30;max-width:90vw}
+.hide{display:none!important}
+@media (max-width:1050px){
+ body{height:auto}
+ .app{display:block;height:auto}
+ .side{max-height:340px;border-right:0;border-bottom:1px solid var(--line)}
+ .pane{min-height:60vh}
+ .pb{overflow:visible}
+ .prog{min-width:0}.prog .bar{display:none}
+}
+@media print{
+ header,.app,.toast,.noprint{display:none!important}
+ body.printing #guideView{display:block!important}
+ body{background:#fff;color:#000}
+ .guide{max-width:none;padding:0}
+}
+
+.vis .vh{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:stretch;margin:8px 0}
+.st{flex:1 1 92px;min-width:92px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel2);opacity:.45;font-size:12px}
+.st b{display:block;font-size:12px}
+.st.on{opacity:1;background:var(--accent2);border-color:var(--accent);color:var(--text)}
+.ar{align-self:center;color:var(--muted);font-size:14px}
+.row{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 2px}
+.cell{display:flex;flex-direction:column;align-items:center;min-width:34px}
+.bx{min-width:34px;padding:6px 8px;text-align:center;border:1.5px solid var(--line);border-radius:6px;background:var(--panel2);font-family:ui-monospace,monospace;font-size:13px}
+.bx.hi{background:var(--accent2);border-color:var(--accent)}
+.pt{font-size:11px;color:var(--accent);margin-top:2px;white-space:nowrap}
+.rules{margin:8px 0 0;padding:0;list-style:none}
+.rules li{display:flex;gap:8px;margin:5px 0;font-size:13px}
+.rules .n{flex:0 0 20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+.warnbox{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--warnbg);color:var(--warn);font-size:13px}
+.venns{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.venn{flex:1 1 120px;text-align:center;font-size:12px}
+.lsn summary{cursor:pointer}.lsn p{margin:8px 0}.ex{background:var(--codebg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;white-space:pre-wrap;margin:6px 0 10px;font-family:ui-monospace,monospace}.lsn ol,.lsn ul{margin:6px 0 10px 18px;padding:0}.lsn li{margin:4px 0}
+.mini{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+.mini td,.mini th{border:1px solid var(--line);padding:4px 6px;text-align:left}
+.mini th{background:var(--panel2)}
+
+.app{grid-template-columns:340px minmax(0,1fr) minmax(0,1fr)}
+.sidehead{display:block;padding:12px 12px 8px;background:var(--panel)}
+.sidehead input{width:100%;padding:8px 10px 8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.sidehead input:focus{outline:2px solid var(--accent2);border-color:var(--accent)}
+.flt{margin-top:8px}
+.flt>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:2px 0}
+.flt>summary::-webkit-details-marker{display:none}
+.fcount{background:var(--accent);color:#fff;border-radius:99px;padding:0 7px;font-size:11px}
+.fcount:empty{display:none}
+.fgrp{margin-top:8px}
+.fl{font-size:11px;color:var(--muted);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.fc{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:2px 10px;font-size:12px;line-height:20px;transition:background .15s,border-color .15s}
+.fc:hover{border-color:var(--accent)}
+.fc.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.fc.sm{padding:0 8px;font-size:11.5px;font-weight:600;letter-spacing:.3px}
+.fbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;flex-wrap:wrap}
+.lnk{border:0;background:none;color:var(--accent);padding:0 2px;font-size:12px}
+.lnk:hover{text-decoration:underline}
+.pg{display:flex;align-items:center;gap:10px;padding:12px 12px 8px;margin-top:6px;border-top:1px solid var(--line);cursor:pointer}
+.pg:first-child{border-top:0;margin-top:0}
+.pg .pn{font-weight:700;font-size:13px;flex:1}
+.pg .pc{font-size:12px;color:var(--muted)}
+.pgi{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
+.pA .pgi{background:#3b6df0}.pO .pgi{background:#d9822b}.pB .pgi{background:#12906b}.pC .pgi{background:#8b5cf6}.pD .pgi{background:#d6336c}.pW .pgi{background:#0d9488}
+.plan{background:#0b1020;color:#cfe3ff;padding:8px 10px;border-radius:6px;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}.rub label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}.exio{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}.exio code{padding:6px 10px;background:var(--panel2,#eef2ff);border-radius:6px}
+.mb{height:4px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.mb i{display:block;height:100%;background:var(--ok)}
+.th{display:flex;align-items:center;gap:8px;margin:2px 8px;padding:7px 8px;border-radius:8px;cursor:pointer;background:var(--panel2)}
+.th:hover{background:var(--accent2)}
+.th .car{width:10px;color:var(--muted);font-size:10px;transition:transform .15s;flex:none}
+.th.open .car{transform:rotate(90deg)}
+.th .code{font:600 11px ui-monospace,Menlo,Consolas,monospace;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px;flex:none}
+.th .tt{flex:1;min-width:0;font-weight:600;font-size:13px;line-height:1.3}
+.th .cnt{font-size:11.5px;color:var(--muted);flex:none}
+.thb{margin:0 8px 2px;padding:0 0 0 14px;border-left:2px solid var(--line);margin-left:16px}
+.qi{padding:7px 10px;border-radius:8px;border-left:0;margin:2px 0;width:100%}
+.qi.on{background:var(--accent2);box-shadow:inset 3px 0 0 var(--accent)}
+.qi .t b{font-size:13px;font-weight:600}
+.qi .t small{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px;font-size:11px}
+.empty{padding:6px 10px 8px 12px}
+
+.msg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ms{position:relative}.ms.full{grid-column:1/-1}
+.msb{width:100%;display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);text-align:left}
+.msb:hover,.ms.open .msb{border-color:var(--accent)}
+.msb .ml{color:var(--muted);font-size:11px;flex:none}
+.msb .mv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12.5px}
+.msb .mv.on{color:var(--accent)}
+.msp{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-height:260px;overflow:auto;padding:4px;min-width:240px}
+.ms.open .msp{display:block}
+.msp label{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:12.5px}
+.sidehead .msp input{width:auto;flex:none;padding:0;margin:0}
+.ms:nth-child(even) .msp{left:auto;right:0}
+.msp label:hover{background:var(--panel2)}
+.msp .mact{display:flex;justify-content:space-between;padding:2px 8px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.tick{cursor:pointer;width:18px;height:18px;margin-top:1px}
+.tick:hover{border-color:var(--ok)}
+.gk{width:18px;height:18px;border-radius:5px;border:2px solid var(--line);flex:none;position:relative;cursor:pointer;background:var(--panel)}
+.gk:hover{border-color:var(--ok)}
+.gk.all{background:var(--ok);border-color:var(--ok)}
+.gk.all::after{content:"";position:absolute;left:4px;top:0;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.gk.some{border-color:var(--ok)}
+.gk.some::after{content:"";position:absolute;left:3px;top:6px;width:8px;height:2px;background:var(--ok)}
+.lfind{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.lfind input{flex:1;min-width:0;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.lfind .n{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.lfind button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:2px 8px}
+mark.hit{background:#ffe27a;color:#111;border-radius:2px;padding:0 1px}
+mark.hit.cur{background:#ff9f43}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Data<span>Prep</span> Workspace</div>
+  <div class="tabs"><button class="tab on" id="tabPractice">Practice</button><button class="tab" id="tabGuide" style="display:none">Prerequisite guide</button></div>
+  <div class="spacer"></div>
+  <div class="prog"><span class="muted" id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
+  <button class="ibtn" id="mockBtn" title="Timed mock interview">Mock interview</button>
+  <button class="chip" id="mockTimer" style="display:none;cursor:pointer;font-weight:700" title="Click to end the mock"></button>
+  <span class="chip" id="chipSql" title="In-browser SQLite (sql.js)">SQL: idle</span>
+  <span class="chip" id="chipPy" title="In-browser Python and pandas (Pyodide)">Python: idle</span>
+  <button class="ibtn" id="progBtn" title="Save, export or import your progress">Progress <span id="syncDot" class="muted">(browser)</span></button>
+  <button class="ibtn" id="themeBtn" title="Toggle light or dark">Theme</button>
+</header>
+
+<div id="practiceView" class="app">
+  <aside class="side">
+    <div class="sidehead">
+      <details class="flt" id="fltBox" open><summary><span>Filters</span><span class="fcount" id="fCount"></span></summary>
+        <div class="msg"><div class="ms" id="mPart"></div><div class="ms" id="mTopic"></div><div class="ms" id="mLevel"></div><div class="ms" id="mPrio"></div><div class="ms full" id="mStatus"></div></div>
+      </details>
+      <div class="fbar"><span id="resCount" class="muted"></span><span><button class="lnk" id="expAll">Expand all</button> <button class="lnk" id="colAll">Collapse all</button> <button class="lnk" id="fClear">Clear filters</button></span></div>
+    </div>
+    <div id="qlist"></div>
+  </aside>
+  <section class="pane left" id="leftPane"></section>
+  <section class="pane" id="rightPane"></section>
+</div>
+
+<div id="guideView" class="hide"></div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+</script>
+<script>
+(function(){
+"use strict";
+const D = DATA;
+const Q = D.questions;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PARTS = {W:'Part W: Fundamentals (warm-up)', A:'Part A: Pandas & SQL', O:'Part O: Output prediction', B:'Part B: DSA (Python)', C:'Part C: Data science (Python)', D:'Part D: Product & experiment cases'};
+const SYLLABUS_TOTAL = Object.values(D.topics).reduce((a,t)=>a+t.total,0);
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('dip.'+k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem('dip.'+k, JSON.stringify(v)); } catch(e){}
+    if(k==='done'||k==='code'||k==='rub'||k==='flag'||k==='sat'){ try{ const t=Date.now(); localStorage.setItem('dip.ts', String(t)); }catch(e){} if(window.__syncPush) window.__syncPush(); } }
+};
+let done = store.get('done', {});
+let codes = store.get('code', {});
+const flags = store.get('flag', {});
+const sat = store.get('sat', {});
+const S = {view:'practice', qid:null, left:'problem', right:'work', mode:null, key:{revealed:false, tab:null},
+           f:{part:[],topic:[],level:[],prio:[],status:[],q:''}, open:{}, msOpen:null, lfind:'', results:{}, guideQ:''};
+
+/* ---------- helpers ---------- */
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; $('#toastRoot').appendChild(t); setTimeout(()=>t.remove(),3800); }
+function isStretch(q){ return q.topic==='C3' || q.stretch; }
+function diffKey(q){ return isStretch(q) ? 'S' : q.level; }
+function diffName(k){ return {E:'Easy',M:'Medium',A:'Advanced',S:'Stretch'}[k]; }
+function badge(cls, txt){ return `<span class="badge ${cls}">${esc(txt)}</span>`; }
+function qBadges(q){ return badge(diffKey(q), diffName(diffKey(q))) + badge(q.prio.toLowerCase(), q.prio) + badge('', q.src); }
+function cell(v){ return v===null||v===undefined ? '<td class="nul">NULL</td>' : `<td>${esc(v)}</td>`; }
+function tableHtml(cols, rows, limit){
+  const r = limit ? rows.slice(0,limit) : rows;
+  return `<div class="tw"><table class="t"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${r.map(row=>`<tr>${row.map(cell).join('')}</tr>`).join('')}</tbody></table></div>` + (limit && rows.length>limit ? `<div class="muted">${rows.length-limit} more rows</div>` : '');
+}
+function nv(v){ if(v===null||v===undefined) return null; if(typeof v==='boolean') return v?1:0; if(typeof v==='number') return Number.isNaN(v)?null:Math.round(v*100)/100; const s=String(v).trim(); return s; }
+function nrows(rows, ordered){ const r=rows.map(x=>x.map(nv)); return ordered ? r : r.sort((a,b)=>{const x=JSON.stringify(a),y=JSON.stringify(b);return x<y?-1:x>y?1:0;}); }
+const q_by_id = id => Q.find(q=>q.id===id);
+function hashFor(id){ return id.toLowerCase(); }
+function qDefaultMode(q){ return q.modes?q.modes[0]: q.part==='O' ? 'predict' : q.part==='A' ? 'sql' : q.part==='D' ? 'case' : 'python'; }
+function modesFor(q){ return q.modes?q.modes: q.part==='D' ? ['case'] : q.part==='O' ? ['predict','pandas','sql'] : q.part==='A' ? ['sql','pandas'] : ['python']; }
+function modeLabel(m){ return {predict:'Output prediction', pandas:'Python (pandas)', sql:'SQL (SQLite)', python:'Python', case:'Your written answer'}[m]; }
+function codeKey(q,m){ return q.id+':'+m; }
+function getCode(q,m){ const k=codeKey(q,m); if(codes[k]!==undefined) return codes[k]; return m==='sql'?q.starter_sql: m==='pandas'?q.starter_pandas : q.starter; }
+function setCode(q,m,v){ codes[codeKey(q,m)] = v; store.set('code', codes); }
+
+/* ---------- engines ---------- */
+const eng = {sql:{state:'idle', p:null, SQL:null}, py:{state:'idle', p:null, py:null, pk:{}}};
+function chip(id, state, text){ const c=$(id); c.className='chip '+(state==='ready'?'ready':state==='off'?'off':''); c.textContent=text; }
+function loadScript(src, ms){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; const t=setTimeout(()=>rej(new Error('timeout')),ms); s.onload=()=>{clearTimeout(t);res();}; s.onerror=()=>{clearTimeout(t);rej(new Error('blocked'));}; document.head.appendChild(s); }); }
+function ensureSql(){
+  const e=eng.sql; if(e.p) return e.p;
+  e.state='loading'; chip('#chipSql','','SQL: loading');
+  const base='sql/';
+  e.p = loadScript(base+'sql-wasm.js', 20000).then(()=>window.initSqlJs({locateFile:f=>base+f})).then(SQL=>{ e.SQL=SQL; e.state='ready'; chip('#chipSql','ready','SQL: ready'); return SQL; })
+    .catch(err=>{ e.state='off'; chip('#chipSql','off','SQL: offline'); throw err; });
+  return e.p;
+}
+const PY_HELPER = `
+import json, io, contextlib, traceback
+def _c(v):
+    if v is None: return None
+    if hasattr(v,'strftime'):
+        try: return v.strftime('%Y-%m-%d')
+        except Exception: return str(v)
+    if hasattr(v,'item'):
+        try: return v.item()
+        except Exception: pass
+    return v
+def _run_pd(code, tables_json):
+    import pandas as pd, numpy as np
+    ns={'pd':pd,'np':np}
+    for n,spec in json.loads(tables_json).items():
+        if spec.get('gen'): exec(spec['gen'],ns)
+        else: ns[n]=pd.DataFrame(spec['rows'],columns=spec['cols'])
+    import time as _tm; _t0=_tm.time()
+    buf=io.StringIO()
+    try:
+        import ast
+        tree=ast.parse(code); last=None
+        if tree.body and isinstance(tree.body[-1],ast.Expr):
+            last=ast.Expression(tree.body.pop().value)
+        with contextlib.redirect_stdout(buf):
+            exec(compile(tree,'<code>','exec'),ns)
+            lv=eval(compile(last,'<code>','eval'),ns) if last is not None else None
+        _secs=_tm.time()-_t0
+        r=ns.get('result'); implicit=False
+        if r is None:
+            if isinstance(lv,(pd.DataFrame,pd.Series)): r=lv; implicit=True
+            else:
+                out=buf.getvalue()
+                if lv is not None: out+=repr(lv)
+                return json.dumps({'noresult':True,'out':out})
+        if isinstance(r,pd.Series): r=r.to_frame()
+        if not isinstance(r,pd.DataFrame): return json.dumps({'error':'result must be a DataFrame, got '+type(r).__name__})
+        r = r.reset_index() if (r.index.name is not None or isinstance(r.index,pd.MultiIndex)) else r.reset_index(drop=True)
+        rows=[[_c(v) for v in row] for row in r.astype(object).where(r.notna(),None).values.tolist()]
+        return json.dumps({'cols':[str(c) for c in r.columns],'rows':rows,'out':buf.getvalue(),'implicit':implicit,'secs':_secs},default=str)
+    except Exception:
+        return json.dumps({'error':traceback.format_exc(limit=3)})
+def _run_py(code, tests):
+    ns={}
+    buf=io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            exec(code,ns)
+            if tests: exec(tests,ns)
+        return json.dumps({'ok':True,'out':buf.getvalue()})
+    except AssertionError:
+        tb=traceback.format_exc(limit=-1)
+        return json.dumps({'ok':False,'error':'A test assertion failed:\\n'+tb,'out':buf.getvalue()})
+    except Exception:
+        return json.dumps({'ok':False,'error':traceback.format_exc(limit=4),'out':buf.getvalue()})
+`;
+function ensurePy(pkgs){
+  const e=eng.py;
+  if(!e.p){
+    e.state='loading'; chip('#chipPy','','Python: loading');
+    e.p = loadScript('py/pyodide.js', 30000)
+      .then(()=>window.loadPyodide({indexURL:new URL('py/',document.baseURI).href,stdLibURL:new URL('py/python_stdlib.wasm',document.baseURI).href}))
+      .then(async py=>{ e.py=py; py.runPython("import shutil\nshutil.register_unpack_format('wasm',['.wasm'],shutil._unpack_zipfile)\nimport pyodide._package_loader as pl\n_g=pl.get_dynlibs\npl.get_dynlibs=lambda a,s,t:_g(a,'.whl' if s=='.wasm' else s,t)"); await py.loadPackage('numpy'); py.runPython(PY_HELPER); e.state='ready'; chip('#chipPy','ready','Python: ready'); return py; })
+      .catch(err=>{ e.state='off'; chip('#chipPy','off','Python: offline'); throw err; });
+  }
+  return e.p.then(async py=>{ for(const p of (pkgs||[])){ if(!e.pk[p]){ chip('#chipPy','','Python: loading '+p); await py.loadPackage(p); e.pk[p]=1; chip('#chipPy','ready','Python: ready'); } } return py; });
+}
+async function runSql(q, code){
+  const SQL = await ensureSql();
+  const db = new SQL.Database();
+  try{
+    for(const n of q.tables){
+      const t=D.tables[n];
+      db.run(`CREATE TABLE ${n} (${t.cols.map(c=>c.name+' '+c.type).join(', ')})`);
+      if(t.gen_sql){ db.run(t.gen_sql); continue; }
+      const st=db.prepare(`INSERT INTO ${n} VALUES (${t.cols.map(()=>'?').join(',')})`);
+      t.rows.forEach(r=>st.run(r)); st.free();
+    }
+    if(q.setup_sql) db.run(q.setup_sql);
+    const pf=q.perf; let perfFixed=null;
+    const stmts=code.split(';').map(x=>x.trim()).filter(Boolean);
+    if(pf&&pf.mode==='fixed'){ db.run(code); perfFixed=pf.query; }
+    const planOf=sql=>{ try{ const p=db.exec('EXPLAIN QUERY PLAN '+sql); return p.length?p[0].values.map(r=>r[3]).join('\n'):''; }catch(e){ return ''; } };
+    if(perfFixed){ const t0=performance.now(); const r=db.exec(perfFixed); const ms=performance.now()-t0; const l=r[r.length-1]; return {cols:l.columns, rows:l.values, plan:planOf(perfFixed), ms}; }
+    const t1=performance.now();
+    const res = db.exec(code); const ms1=performance.now()-t1;
+    if(!res.length){
+      if(/^\s*(with|select)\b/i.test(code)){ const st=db.prepare(code.replace(/;\s*$/,'')); const cols=st.getColumnNames(); st.free(); return {cols:cols, rows:[]}; }
+      return {error:'The query returned no result set. End with a SELECT statement.'};
+    }
+    const last = res[res.length-1];
+    return {cols:last.columns, rows:last.values, plan:pf?planOf(stmts[stmts.length-1]):'', ms:ms1};
+  } catch(e){ return {error:String(e.message||e)}; }
+  finally{ db.close(); }
+}
+async function runPandas(q, code){
+  const py = await ensurePy(['numpy','pandas']);
+  const spec={}; q.tables.forEach(n=>{ const t=D.tables[n]; spec[n]=t.gen_py?{gen:t.gen_py}:{cols:t.cols.map(c=>c.name), rows:t.rows}; });
+  const out = py.globals.get('_run_pd')(code, JSON.stringify(spec));
+  return JSON.parse(out);
+}
+async function runPython(q, code, noTests){
+  const py = await ensurePy(['numpy']);
+  return JSON.parse(py.globals.get('_run_py')(code, noTests?'':q.tests));
+}
+
+/* ---------- compare ---------- */
+function compare(q, got){
+  if(got.error) return {ok:false, title:'Your code raised an error', body:`<pre class="mono">${esc(got.error)}</pre>`};
+  const exp=q.expected; const probs=[];
+  if(got.cols.length!==exp.cols.length) probs.push(`Expected ${exp.cols.length} column(s) (${exp.cols.join(', ')}), got ${got.cols.length} (${got.cols.join(', ')}).`);
+  const a=nrows(got.rows,q.ordered), b=nrows(exp.rows,q.ordered);
+  if(a.length!==b.length) probs.push(`Expected ${b.length} row(s), got ${a.length}.`);
+  const sa=new Set(a.map(r=>JSON.stringify(r))), sb=new Set(b.map(r=>JSON.stringify(r)));
+  const missing=b.filter(r=>!sa.has(JSON.stringify(r))), extra=a.filter(r=>!sb.has(JSON.stringify(r)));
+  if(missing.length) probs.push('Missing rows: '+missing.slice(0,4).map(r=>JSON.stringify(r)).join(' ')+(missing.length>4?' ...':''));
+  if(extra.length) probs.push('Unexpected rows: '+extra.slice(0,4).map(r=>JSON.stringify(r)).join(' ')+(extra.length>4?' ...':''));
+  if(!probs.length && q.ordered && JSON.stringify(a)!==JSON.stringify(b)) probs.push('Right rows but wrong order.');
+  if(!probs.length) return {ok:true, title:'Correct', body:`Output matches the reference (${b.length} row${b.length===1?'':'s'}, ${exp.cols.length} column${exp.cols.length===1?'':'s'}).`};
+  return {ok:false, title:'Output differs', body:'<ul>'+probs.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>'+(q.hints&&q.hints[0]?`<div class="muted">Edge-case reminder: ${esc(q.hints[0])}</div>`:'')};
+}
+
+/* ---------- progress ---------- */
+function updateProgress(){
+  const n=Q.filter(q=>done[q.id]).length;
+  $('#progText').textContent=`${n}/${Q.length} solved (${SYLLABUS_TOTAL} in syllabus)`;
+  $('#progBar').style.width=(Q.length?100*n/Q.length:0)+'%';
+}
+function markDone(q, v){ if(v){ if(!done[q.id]){ sat[q.id]=Date.now(); store.set('sat',sat); } done[q.id]=1; } else delete done[q.id]; store.set('done',done); updateProgress(); renderList(); const b=$('#doneBtn'); if(b) b.textContent=done[q.id]?'Solved (undo)':'Mark as solved'; }
+
+/* ---------- filters + list ---------- */
+const FOPTS={level:[['E','Easy'],['M','Medium'],['A','Advanced'],['S','Stretch']],prio:[['P1','P1'],['P2','P2']],status:[['todo','Not solved'],['done','Solved']]};
+const natKey=k=>k.replace(/\d+/,n=>n.padStart(3,'0'));
+function topicKeys(){ return Object.keys(D.topics).sort((x,y)=>natKey(x)<natKey(y)?-1:1); }
+const MSLABEL={part:'Part',topic:'Topic',level:'Difficulty',prio:'Priority',status:'Status'};
+const MSID={part:'#mPart',topic:'#mTopic',level:'#mLevel',prio:'#mPrio',status:'#mStatus'};
+function msOptions(k){
+  if(k==='part') return Object.entries(PARTS).map(([v,l])=>[v,l.replace(/^Part \w: /,v+' · ')]);
+  if(k==='topic') return topicKeys().filter(t=>!S.f.part.length||S.f.part.includes(D.topics[t].part)).map(t=>[t,t+' '+D.topics[t].title]);
+  return FOPTS[k];
+}
+function anyFilter(){ const f=S.f; return !!(S.mock||f.part.length||f.topic.length||f.level.length||f.prio.length||f.status.length||f.q); }
+function buildFilters(){
+  const f=S.f;
+  f.topic=f.topic.filter(k=>!f.part.length||f.part.includes(D.topics[k].part));
+  Object.keys(MSID).forEach(k=>{
+    const el=$(MSID[k]), opts=msOptions(k), sel=f[k], open=S.msOpen===k;
+    const txt=!sel.length?'All':sel.length<=2?sel.join(', '):sel.length+' selected';
+    el.className='ms'+(k==='status'?' full':'')+(open?' open':'');
+    el.innerHTML=`<button class="msb" data-m="${k}"><span class="ml">${MSLABEL[k]}</span><span class="mv${sel.length?' on':''}">${esc(txt)}</span><span class="muted">▾</span></button><div class="msp"><div class="mact"><button class="lnk" data-sa="${k}">Select all</button><button class="lnk" data-sc="${k}">Clear</button></div>${opts.map(([v,l])=>`<label><input type="checkbox" data-k="${k}" data-v="${esc(v)}"${sel.includes(v)?' checked':''}> ${esc(l)}</label>`).join('')}</div>`;
+    el.querySelector('.msb').onclick=e=>{ e.stopPropagation(); S.msOpen=S.msOpen===k?null:k; buildFilters(); };
+    el.querySelector('.msp').onclick=e=>e.stopPropagation();
+    el.querySelectorAll('input').forEach(c=>c.onchange=()=>{ const a=S.f[k], v=c.dataset.v, i=a.indexOf(v); if(c.checked&&i<0) a.push(v); if(!c.checked&&i>=0) a.splice(i,1); buildFilters(); renderList(); });
+    el.querySelector('[data-sa]').onclick=()=>{ S.f[k]=opts.map(o=>o[0]); buildFilters(); renderList(); };
+    el.querySelector('[data-sc]').onclick=()=>{ S.f[k]=[]; buildFilters(); renderList(); };
+  });
+  const n=f.part.length+f.topic.length+f.level.length+f.prio.length+f.status.length;
+  $('#fCount').textContent=n?n:'';
+}
+function filtered(){
+  if(S.mock) return Q.filter(q=>S.mock.ids.includes(q.id));
+  const f=S.f, s=f.q.toLowerCase().trim();
+  return Q.filter(q=>(!f.part.length||f.part.includes(q.part))&&(!f.topic.length||f.topic.includes(q.topic))&&(!f.level.length||f.level.includes(diffKey(q)))&&(!f.prio.length||f.prio.includes(q.prio))
+    &&(!f.status.length||f.status.length===2||(f.status[0]==='done')===!!done[q.id])&&(!s||(q.title+' '+q.prompt+' '+q.src+' '+q.id+' '+D.topics[q.topic].title).toLowerCase().includes(s)));
+}
+function isOpen(key, dflt){ return S.open[key]===undefined ? dflt : S.open[key]; }
+function renderList(){
+  const list=filtered(), byTopic={}; list.forEach(q=>(byTopic[q.topic]=byTopic[q.topic]||[]).push(q));
+  const curT=S.qid&&q_by_id(S.qid)?q_by_id(S.qid).topic:null, act=anyFilter();
+  let h='';
+  Object.entries(PARTS).forEach(([pk,pl])=>{
+    const tks=topicKeys().filter(k=>D.topics[k].part===pk&&(byTopic[k]||[]).length);
+    if(!tks.length) return;
+    const all=Q.filter(q=>q.part===pk), sv=all.filter(q=>done[q.id]).length, shown=tks.reduce((n,k)=>n+byTopic[k].length,0);
+    const po=isOpen('p'+pk,true);
+    h+=`<div class="p${pk}"><div class="pg" data-tp="p${pk}"><span class="gk ${sv===all.length&&all.length?'all':sv?'some':''}" data-g="p:${pk}" title="Mark whole part solved / unsolved"></span><span class="pgi">${pk}</span><span class="pn">${esc(pl.replace(/^Part \w: /,''))}</span><span class="pc">${sv}/${all.length}</span></div>`;
+    h+=`<div class="mb" style="margin:0 12px 6px"><i style="width:${all.length?100*sv/all.length:0}%"></i></div>`;
+    if(po) tks.forEach(k=>{
+      const t=D.topics[k], items=byTopic[k], tall=Q.filter(q=>q.topic===k), ts=tall.filter(q=>done[q.id]).length;
+      const to=isOpen('t'+k, act||k===curT);
+      h+=`<div class="th${to?' open':''}" data-tp="t${k}"><span class="gk ${ts===tall.length&&tall.length?'all':ts?'some':''}" data-g="t:${k}" title="Mark whole topic solved / unsolved"></span><span class="car">▶</span><span class="code">${k}</span><span class="tt">${esc(t.title)}</span><span class="cnt">${ts}/${tall.length}</span></div>`;
+      if(to){ h+=`<div class="thb">`+items.map(q=>`<button class="qi${q.id===S.qid?' on':''}" data-id="${q.id}"><span class="tick${done[q.id]?' on':''}" data-tk="${q.id}" role="checkbox" title="Mark solved / unsolved"></span><span class="t"><b>${esc(q.title)}</b><small>${badge(diffKey(q),diffName(diffKey(q)))} ${badge(q.prio.toLowerCase(),q.prio)} <span class="muted">${esc(q.src)}</span></small></span></button>`).join('')+`</div>`; }
+    });
+    h+=`</div>`;
+  });
+  $('#qlist').innerHTML=h||'<div class="empty" style="padding:18px 14px">No questions match these filters.</div>';
+  $('#resCount').textContent=`${list.length} of ${Q.length} questions`;
+  document.querySelectorAll('.qi').forEach(b=>b.onclick=()=>openQ(b.dataset.id));
+  document.querySelectorAll('[data-tk]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const q=q_by_id(b.dataset.tk); markDone(q,!done[q.id]); });
+  document.querySelectorAll('.gk').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const [t,k]=b.dataset.g.split(':'); const qs=Q.filter(q=>t==='p'?q.part===k:q.topic===k); const all=qs.every(q=>done[q.id]); qs.forEach(q=>{ if(all) delete done[q.id]; else done[q.id]=1; }); store.set('done',done); updateProgress(); renderList(); const bt=$('#doneBtn'); if(bt&&S.qid) bt.textContent=done[S.qid]?'Solved (undo)':'Mark as solved'; });
+  document.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tp, cur=b.classList.contains('open')||k[0]==='p'&&isOpen(k,true); S.open[k]=!cur; renderList(); });
+}
+
+
+/* ---------- mock interview ---------- */
+const MOCKS={
+  sql:{label:'SQL and pandas',desc:'3 questions, 30 minutes',min:30,spec:[['A',3]]},
+  dsa:{label:'Python DSA',desc:'2 questions, 40 minutes',min:40,spec:[['B',2]]},
+  warmup:{label:'Warm-up round',desc:'4 fundamentals questions (Python, NumPy, pandas basics, stats), 25 minutes',min:25,spec:[['W',4]]},
+  cases:{label:'Product case round',desc:'2 written cases (metric drop, experiment), 30 minutes',min:30,spec:[['D',2]]},
+  perf:{label:'Performance round',desc:'2 large-table questions (index or vectorise), 25 minutes',min:25,spec:[['A11',1],['A12',1]],topic:true},
+  review:{label:'Spaced review',desc:'4 solved questions you have not seen for 3+ days, 30 minutes',min:30,review:true},
+  full:{label:'Full technical round',desc:'4 questions (2 SQL/pandas, 1 DSA, 1 data science), 60 minutes',min:60,spec:[['A',2],['B',1],['C',1]]}
+};
+let mockTick=null;
+function pickRandom(arr,n){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a.slice(0,n); }
+function mockModalOpen(){
+  if(S.mock){ mockEndAsk(); return; }
+  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">Mock interview</h2><p class="muted">Random questions, a countdown timer, and the answer key stays locked until you finish. Unsolved questions are picked first.</p>${Object.entries(MOCKS).map(([k,m])=>`<button class="btn" data-mk="${k}" style="display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px"><b>${m.label}</b><br><span class="muted">${m.desc}</span></button>`).join('')}<div style="text-align:right"><button class="btn" id="mkCancel">Cancel</button></div></div></div>`;
+  $('#mkCancel').onclick=()=>$('#modalRoot').innerHTML='';
+  document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>mockStart(b.dataset.mk));
+}
+function mockStart(k){
+  const m=MOCKS[k], ids=[];
+  if(m.review){ const cut=Date.now()-3*86400000; const due=Q.filter(q=>done[q.id]&&(sat[q.id]||0)<cut).sort((a,b)=>(sat[a.id]||0)-(sat[b.id]||0)).slice(0,12); if(!due.length){ toast('Nothing is due for review yet: solved questions come back after 3 days.'); return; } ids.push(...pickRandom(due,4).map(q=>q.id)); }
+  else   m.spec.forEach(([part,n])=>{ const pool=Q.filter(q=>(m.topic?q.topic===part:q.part===part)&&!ids.includes(q.id)); const fresh=pool.filter(q=>!done[q.id]); ids.push(...pickRandom(fresh.length>=n?fresh:pool,n).map(q=>q.id)); });
+  S.mock={ids,key:k,start:Date.now(),end:Date.now()+m.min*60000};
+  $('#modalRoot').innerHTML=''; $('#mockTimer').style.display=''; $('#mockBtn').textContent='End mock';
+  S.right='work'; renderList(); openQ(ids[0],true); mockTimerTick();
+  clearInterval(mockTick); mockTick=setInterval(mockTimerTick,1000);
+  toast('Mock started: '+ids.length+' questions, '+m.min+' minutes. Good luck.');
+}
+function mockTimerTick(){
+  if(!S.mock) return; const left=S.mock.end-Date.now();
+  if(left<=0){ mockFinish(true); return; }
+  const mm=String(Math.floor(left/60000)).padStart(2,'0'), ss=String(Math.floor(left/1000)%60).padStart(2,'0');
+  const t=$('#mockTimer'); t.textContent='Mock '+mm+':'+ss; t.className='chip'+(left<5*60000?' off':' ready');
+}
+function mockEndAsk(){
+  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">End the mock interview?</h2><p class="muted">You will see your result and the answer key unlocks.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="mkKeep">Keep going</button><button class="btn pri" id="mkEnd">End and see result</button></div></div></div>`;
+  $('#mkKeep').onclick=()=>$('#modalRoot').innerHTML=''; $('#mkEnd').onclick=()=>mockFinish(false);
+}
+function mockFinish(timeUp){
+  const m=S.mock; if(!m) return; clearInterval(mockTick);
+  const used=Math.min(Date.now(),m.end)-m.start, mins=Math.floor(used/60000), secs=Math.floor(used/1000)%60;
+  const rows=m.ids.map(id=>{ const q=q_by_id(id); return `<tr><td>${esc(q.id)}</td><td>${esc(q.title)}</td><td>${done[id]?'<b style="color:var(--ok)">Solved</b>':'<span class="muted">Not solved</span>'}</td></tr>`; }).join('');
+  const n=m.ids.filter(id=>done[id]).length;
+  S.mock=null; $('#mockTimer').style.display='none'; $('#mockBtn').textContent='Mock interview';
+  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">${timeUp?'Time is up':'Mock finished'}: ${n}/${m.ids.length} solved</h2><p class="muted">Time used: ${mins}m ${secs}s of ${MOCKS[m.key].min}m. A question counts as solved when Check solution passed.</p><table class="mini"><tr><th>ID</th><th>Question</th><th>Result</th></tr>${rows}</table><p class="muted">The answer keys are unlocked now. Review every question you missed.</p><div style="text-align:right"><button class="btn pri" id="mkDone">Close</button></div></div></div>`;
+  $('#mkDone').onclick=()=>$('#modalRoot').innerHTML='';
+  renderList(); renderRight();
+}
+
+/* ---------- question views ---------- */
+function openQ(id, noHash){
+  const q=q_by_id(id); if(!q) return;
+  S.qid=id; S.mode=qDefaultMode(q); S.left='problem'; S.right='work'; S.key={revealed:false, tab:null};
+  if(!noHash){ try{ history.replaceState(null,'','#'+hashFor(id)); }catch(e){ location.hash=hashFor(id); } }
+  renderList(); renderLeft(); renderRight();
+}
+function schemaHtml(q){
+  return q.tables.map(n=>{ const t=D.tables[n]; return `<div class="cols"><b>${n}</b> (${t.total||t.rows.length} rows): ${t.cols.map(c=>`<code>${esc(c.name)}</code> ${esc(c.type.toLowerCase())}`).join(', ')}</div>`; }).join('');
+}
+let lfHits=[], lfCur=0;
+function lfClear(root){ root.querySelectorAll('mark.hit').forEach(m=>{ const t=document.createTextNode(m.textContent); m.replaceWith(t); }); root.normalize(); }
+function lfApply(){
+  const root=document.querySelector('#leftPane .pb'); if(!root) return; lfClear(root); lfHits=[]; lfCur=0;
+  const term=(S.lfind||'').trim(); const n=$('#lfN');
+  if(term.length<2){ if(n) n.textContent=''; return; }
+  const re=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(t.parentElement.tagName)&&re.test(t.nodeValue)&&!(re.lastIndex=0)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(t=>{ const f=document.createDocumentFragment(); let last=0, m; re.lastIndex=0; const v=t.nodeValue;
+    while((m=re.exec(v))){ if(m[0]==='') {re.lastIndex++; continue;} f.append(v.slice(last,m.index)); const k=document.createElement('mark'); k.className='hit'; k.textContent=m[0]; f.append(k); lfHits.push(k); last=m.index+m[0].length; }
+    f.append(v.slice(last)); t.replaceWith(f); });
+  if(lfHits.length){ lfHits[0].classList.add('cur'); lfHits[0].scrollIntoView({block:'center'}); }
+  if(n) n.textContent=lfHits.length?`1/${lfHits.length}`:'0 here';
+}
+function lfStep(d){ if(!lfHits.length) return; lfHits[lfCur].classList.remove('cur'); lfCur=(lfCur+d+lfHits.length)%lfHits.length; const h=lfHits[lfCur]; h.classList.add('cur'); h.scrollIntoView({block:'center'}); $('#lfN').textContent=`${lfCur+1}/${lfHits.length}`; }
+function renderLeft(){
+  const q=q_by_id(S.qid), p=$('#leftPane');
+  if(!q){ p.innerHTML=`<div class="pb"><div class="card"><h1>Pick a question</h1><p class="muted">Use the filters on the left. ${Q.length} questions are seeded; the data file accepts all ${SYLLABUS_TOTAL} syllabus questions in the same structure.</p><p>Solutions run in your browser. If an engine cannot load, the Check button falls back to a self-check against the reference answer.</p></div></div>`; return; }
+  const tab=(id,l)=>`<button class="pt${S.left===id?' on':''}" data-t="${id}">${l}</button>`;
+  let body='';
+  if(S.left==='problem'){
+    body=`<h1>${esc(q.title)}</h1><div class="meta">${qBadges(q)}<span class="muted">${q.id} · ${esc(D.topics[q.topic].title)}</span></div>
+      <div class="card"><b>Task</b><p style="margin:6px 0 0">${esc(q.prompt)}</p></div>
+      <div class="card note"><b>Interview context</b><p style="margin:6px 0 0">${esc(q.context)}</p></div>
+      ${q.kind==='case'&&q.sql?`<div class="card"><b>Part 1: compute (checked automatically)</b>${schemaHtml(q)}<div class="cols">Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Use the SQL or pandas tab, then press Check solution.</div></div><div class="card"><b>Part 2: interpret (self-graded)</b><p style="margin:6px 0 0">Switch to "Your written answer", write what the numbers mean and what you would do, then open the answer key and tick the rubric points. A case counts as solved at 80% of the points.</p></div>`:q.kind==='case'?`<div class="card"><b>How this round works</b><p style="margin:6px 0 0">Write your answer in the right pane as you would say it in the interview (structure first, then numbers). Then open the answer key, compare with the model answer and tick the rubric points you covered.</p></div>`:q.kind==='python'?`<div class="card"><b>Function</b><pre class="code">${esc(q.starter)}</pre><div class="muted">Pure Python. Tests run against <code>${esc(q.func)}</code>.</div></div>`
+        :`<div class="card"><b>Input schema</b>${schemaHtml(q)}<b>Output</b><div class="cols">${q.kind==='predict'?'Predict the rows first. The expected output is revealed after you check.':`Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Assign a DataFrame to <code>result</code> in pandas.`}</div></div>`}
+      <details><summary>${q.kind==='case'?'Clarifying questions to ask first':'Edge-case hints'}</summary><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>
+      ${q.kind==='sql'||(q.kind==='case'&&q.sql)?`<div class="card"><b>${q.perf?'Result the query must return (after your change)':'Expected output preview'}</b>${tableHtml(q.expected.cols,q.expected.rows,8)}</div>`:''}`;
+  } else if(S.left==='data'){
+    if(q.kind==='python'||!q.tables.length) body=`<div class="card"><h2>No dataset</h2><p class="muted">This question uses no tables: plain Python values, or constants written in the query.</p></div>`;
+    else body=q.tables.map(n=>{ const t=D.tables[n]; return `<div class="card"><h2>${n} <span class="muted">· ${t.total||t.rows.length} rows, ${t.cols.length} columns${t.total?' (first '+t.rows.length+' shown)':''}</span></h2>${t.note?`<div class="muted" style="margin-bottom:6px">${esc(t.note)}</div>`:''}<div class="cols">${t.cols.map(c=>`<code>${esc(c.name)}</code> ${esc(c.type.toLowerCase())}`).join(' &nbsp; ')}</div>${tableHtml(t.cols.map(c=>c.name),t.rows)}</div>`; }).join('');
+  } else {
+    const t=D.topics[q.topic];
+    body=visualCard(q)+planHtml(q)+`<div class="muted" style="margin:4px 0 6px"><b>Concepts to understand first</b> (tap to expand)</div>`+q.lessons.map((id,i)=>lessonHtml(id,i===0)).join('')+`<details class="card"><summary><b>More notes: ${esc(t.title)}</b></summary><ul>${t.concepts.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><b>Edge cases</b><ul>${t.gotchas.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></details>`;
+  }
+  p.innerHTML=`<div class="lfind"><input id="lfInput" placeholder="Search inside this question (problem, dataset, notes)" value="${esc(S.lfind||'')}"><span class="n" id="lfN"></span><button id="lfP" title="Previous">&#8593;</button><button id="lfX" title="Next">&#8595;</button></div><div class="ph">${tab('problem','Problem')}${tab('data','Sample dataset')}${tab('notes','Prerequisite notes')}</div><div class="pb">${body}</div>`;
+  p.querySelectorAll('.pt').forEach(b=>b.onclick=()=>{S.left=b.dataset.t;renderLeft();});
+  const li=$('#lfInput'); li.oninput=e=>{ S.lfind=e.target.value; lfApply(); };
+  li.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); lfStep(e.shiftKey?-1:1); } };
+  $('#lfP').onclick=()=>lfStep(-1); $('#lfX').onclick=()=>lfStep(1); lfApply();
+  const os=$('#openSheet'); if(os) os.onclick=()=>openSheet(q.topic);
+  const og=$('#openGuide'); if(og) og.onclick=()=>showView('guide', q.topic);
+}
+function renderRight(){
+  const q=q_by_id(S.qid), p=$('#rightPane');
+  if(!q){ p.innerHTML=''; return; }
+  const ms=modesFor(q);
+  const tabs=`<div class="ph"><button class="pt${S.right==='work'?' on':''}" data-r="work">Workspace</button><button class="pt${S.right==='key'?' on':''}" data-r="key">Solution answer key</button></div>`;
+  let body='';
+  if(S.right==='work'){
+    const modes=`<div class="modes">${ms.map(m=>`<button class="mode${S.mode===m?' on':''}" data-m="${m}">${modeLabel(m)}</button>`).join('')}<span class="spacer"></span>${q.kind==='python'?'<span class="muted">Pure Python only</span>':''}<button class="btn" id="flagBtn" title="Tell yourself this question or verdict looks wrong">${flags[q.id]?'Flagged':'Report issue'}</button><button class="btn" id="doneBtn">${done[q.id]?'Solved (undo)':'Mark as solved'}</button></div>`;
+    if(S.mode==='case'){
+      body=`${modes}<div class="pb" style="display:flex;flex-direction:column"><div class="muted" style="margin-bottom:6px">Write your answer like you would say it: clarify, structure, numbers, recommendation. It is saved in this browser.</div><textarea class="ed" id="ed" spellcheck="false" style="min-height:300px;font-family:inherit"></textarea><div class="actions"><button class="btn pri" id="refBtn">Open model answer and rubric</button></div><div class="muted" id="wc"></div></div>`;
+    } else if(S.mode==='predict'){
+      body=`${modes}<div class="pb"><div class="card note">Write the result of this query on paper first. Enter the row count and then the rows.</div><pre class="code">${esc(q.sql)}</pre><div class="pred"><label>Row count<input id="pCount" inputmode="numeric" placeholder="e.g. 6"></label><label>Rows, one per line, comma separated. Use NULL for missing values.<textarea id="pRows" rows="8" class="mono" placeholder="1, 10, NULL"></textarea></label></div>
+        <div class="actions"><button class="btn pri" id="chkPred">Check prediction</button><button class="btn" id="showAns">Show result</button></div><div id="result"></div></div>`;
+    } else {
+      const lang=S.mode==='sql'?'SQL':S.mode==='pandas'?'pandas':'Python';
+      body=`${modes}<div class="pb" style="display:flex;flex-direction:column"><div class="muted" style="margin-bottom:6px">${lang} editor. Ctrl/Cmd+Enter runs.${S.mode==='pandas'?' Tables are DataFrames named like the schema. Assign your answer to <code>result</code>.':''}</div>
+        <textarea class="ed" id="ed" spellcheck="false"></textarea>
+        <div class="actions"><button class="btn pri" id="runBtn">Run</button><button class="btn ok" id="chkBtn">Check solution</button><button class="btn" id="refBtn">Show reference solution</button><button class="btn" id="resetBtn">Reset code</button></div><div id="result"></div></div>`;
+    }
+  } else {
+    body=keyHtml(q);
+  }
+  p.innerHTML=tabs+body;
+  p.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ if(S.mock&&b.dataset.r==='key'){ toast('Answer key is locked during a mock interview.'); return; } S.right=b.dataset.r;renderRight();});
+  p.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;renderRight();});
+  const db=$('#doneBtn'); if(db) db.onclick=()=>markDone(q,!done[q.id]);
+  const fb=$('#flagBtn'); if(fb) fb.onclick=()=>flagModal(q);
+  if(S.right==='work'){
+    if(S.mode==='case'){ const ed=$('#ed'); ed.value=getCode(q,'case'); const wc=()=>{ $('#wc').textContent=(ed.value.trim().split(/\s+/).filter(Boolean).length)+' words'; }; wc(); ed.addEventListener('input',()=>{ setCode(q,'case',ed.value); wc(); }); $('#refBtn').onclick=()=>{ if(S.mock){ toast('Model answer is locked during a mock interview.'); return; } S.right='key'; S.key.revealed=true; renderRight(); }; }
+    else if(S.mode==='predict'){ $('#chkPred').onclick=()=>checkPred(q); $('#showAns').onclick=()=>{ showActual(q,null); }; }
+    else wireEditor(q);
+  } else wireKey(q);
+}
+function wireEditor(q){
+  const ed=$('#ed'); ed.value=getCode(q,S.mode);
+  ed.addEventListener('input',()=>setCode(q,S.mode,ed.value));
+  ed.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){ e.preventDefault(); const s=ed.selectionStart; ed.setRangeText('    ',s,ed.selectionEnd,'end'); setCode(q,S.mode,ed.value); }
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); run(q,false); }
+  });
+  $('#runBtn').onclick=()=>run(q,false); $('#chkBtn').onclick=()=>run(q,true);
+  $('#refBtn').onclick=()=>{ if(S.mock){ toast('Reference solution is locked during a mock interview.'); return; } S.right='key'; S.key.tab=S.mode; renderRight(); };
+  $('#resetBtn').onclick=()=>{ delete codes[codeKey(q,S.mode)]; store.set('code',codes); ed.value=getCode(q,S.mode); $('#result').innerHTML=''; };
+}
+function setRes(html, cls){ const r=$('#result'); if(r) r.innerHTML=`<div class="res ${cls||''}">${html}</div>`; }
+function selfCheck(q, why){
+  const exp = q.kind==='python' ? `<div class="muted">Compare with the reference in the Answer Key tab.</div>` : `<b>Expected output</b>${tableHtml(q.expected.cols,q.expected.rows,12)}`;
+  setRes(`<h3>Self-check mode</h3><p style="margin:0 0 6px">${esc(why)} Compare your own result with the reference.</p>${exp}<div class="actions"><button class="btn ok" id="selfYes">My output matches</button></div>`,'info');
+  const y=$('#selfYes'); if(y) y.onclick=()=>{ markDone(q,true); toast('Marked as solved'); };
+}
+async function run(q, check){
+  const ed=$('#ed'); const code=ed.value; setCode(q,S.mode,code);
+  const eg = S.mode==='sql' ? eng.sql : eng.py;
+  setRes('<span class="muted">Running...</span>');
+  try{
+    if(q.kind==='python'){
+      const r=await runPython(q, code, !check);
+      if(r.ok && !check){ setRes(`<h3>Code ran without errors</h3>${r.out?`<b>Printed</b><pre class="mono">${esc(r.out)}</pre>`:'<div class="muted">Nothing printed. Use print(...) to inspect values.</div>'}<div class="muted" style="margin-top:6px">Press Check solution to run the tests.</div>`); return; }
+      if(r.ok){ setRes(`<h3>All tests passed</h3>${r.out?`<pre class="mono">${esc(r.out)}</pre>`:''}<div class="muted">Time ${esc(q.time)}, space ${esc(q.space)}. Be ready to say this out loud.</div>`,'pass'); if(check) markDone(q,true); }
+      else setRes(`<h3>${check?'Not yet':'Error'}</h3><pre class="mono">${esc(r.error)}</pre>${r.out?`<b>Printed</b><pre class="mono">${esc(r.out)}</pre>`:''}`,'fail');
+      return;
+    }
+    const got = S.mode==='sql' ? await runSql(q, code) : await runPandas(q, code);
+    if(got.error){ setRes(`<h3>Error</h3><pre class="mono">${esc(got.error)}</pre>`,'fail'); return; }
+    if(got.noresult){ if(check){ setRes('<h3>Not yet</h3><div>Assign your final answer to a variable named <code>result</code> (a DataFrame), then press Check.</div>'+(got.out?`<b>Printed</b><pre class="mono">${esc(got.out)}</pre>`:''),'fail'); } else setRes(`<h3>Run output</h3>${got.out?`<pre class="mono">${esc(got.out)}</pre>`:'<div class="muted">Nothing to show. Use print(df) or end with a variable name (like a notebook) to preview it.</div>'}`); return; }
+    if(!check){ setRes(`<h3>Output (${got.rows.length} row${got.rows.length===1?'':'s'})</h3>${tableHtml(got.cols,got.rows,50)}${got.plan?`<b style="display:block;margin-top:8px">Query plan</b><div class="plan">${esc(got.plan)}</div><div class="muted">Query time: ${got.ms.toFixed(1)} ms</div>`:''}${got.secs!==undefined&&q.max_secs?`<div class="muted">Ran in ${(got.secs*1000).toFixed(0)} ms (limit ${(q.max_secs*1000).toFixed(0)} ms)</div>`:''}${got.out?`<b>Printed</b><pre class="mono">${esc(got.out)}</pre>`:''}`); return; }
+    if(got.implicit){ setRes('<h3>Not yet</h3><div>Assign your final answer to a variable named <code>result</code>, then press Check.</div>'+tableHtml(got.cols,got.rows,20),'fail'); return; }
+    const c=compare(q,got);
+    let planHtmlS='';
+    if(q.perf&&S.mode==='sql'){
+      const pf=q.perf, okP=new RegExp(pf.must,'i').test(got.plan||'') && !new RegExp(pf.forbid,'i').test(got.plan||'');
+      planHtmlS=`<b style="display:block;margin-top:8px">Query plan (EXPLAIN QUERY PLAN)</b><div class="plan">${esc(got.plan||'(no plan)')}</div><div class="muted">Query time in your browser: ${got.ms.toFixed(1)} ms</div>`;
+      if(c.ok&&!okP){ c.ok=false; c.title='Right rows, wrong plan'; c.body=`<p style="margin:0">${esc(pf.hint)}</p>`; }
+      else if(c.ok){ c.body+=`<p style="margin:6px 0 0">The plan uses the index the way an interviewer wants.</p>`; }
+    }
+    if(q.max_secs&&S.mode==='pandas'&&got.secs!==undefined){
+      planHtmlS+=`<div class="muted" style="margin-top:6px">Your code ran in ${(got.secs*1000).toFixed(0)} ms (limit ${(q.max_secs*1000).toFixed(0)} ms).</div>`;
+      if(c.ok&&got.secs>q.max_secs){ c.ok=false; c.title='Right answer, too slow'; c.body=`<p style="margin:0">Your code took ${(got.secs*1000).toFixed(0)} ms; the limit is ${(q.max_secs*1000).toFixed(0)} ms on 100,000 rows. Replace row-wise apply, iterrows or per-row lookups with vectorised operations, merge, groupby or sort + drop_duplicates.</p>`; }
+    }
+    setRes(`<h3>${c.title}</h3>${c.body}<b style="display:block;margin-top:8px">Your output</b>${tableHtml(got.cols,got.rows,20)}${planHtmlS}`, c.ok?'pass':'fail');
+    if(c.ok&&q.kind==='case') toast('Numbers match. Now write your interpretation and self-grade it in the answer key.');
+    else if(c.ok) markDone(q,true);
+  } catch(err){
+    if(check) selfCheck(q, 'The in-browser '+(S.mode==='sql'?'SQL':'Python')+' engine could not load here ('+(err.message||err)+').');
+    else setRes(`<h3>Engine unavailable</h3><p style="margin:0">The in-browser ${S.mode==='sql'?'SQL':'Python'} engine could not load (${esc(err.message||err)}). Use Check solution for a self-check against the reference.</p>`,'info');
+  }
+}
+function parsePredRows(txt){
+  return txt.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.replace(/^\(|\)$/g,'').split(',').map(v=>{ v=v.trim().replace(/^['"]|['"]$/g,''); if(v===''||/^(null|none|nan)$/i.test(v)) return null; return /^-?\d+(\.\d+)?$/.test(v)?Number(v):v; }));
+}
+function checkPred(q){
+  const cnt=$('#pCount').value.trim(); const rows=parsePredRows($('#pRows').value);
+  const exp=q.expected_sorted, ordered=q.ordered; const got=nrows(rows,ordered);
+  const probs=[]; const ok1 = cnt!=='' && Number(cnt)===exp.length;
+  if(!ok1) probs.push(cnt===''?'Enter a row count.':`Row count is not ${cnt}.`);
+  const se=new Set(exp.map(r=>JSON.stringify(r))), sg=new Set(got.map(r=>JSON.stringify(r)));
+  const miss=exp.filter(r=>!sg.has(JSON.stringify(r))).length, extra=got.filter(r=>!se.has(JSON.stringify(r))).length;
+  if(exp.length && !rows.length) probs.push('You did not enter any rows.');
+  else { if(miss) probs.push(`${miss} expected row(s) are missing from your answer.`); if(extra) probs.push(`${extra} of your rows are not in the result.`); }
+  const ok = !probs.length;
+  showActual(q, ok, probs);
+  if(ok) markDone(q,true);
+}
+function showActual(q, ok, probs){
+  const head = ok===null||ok===undefined ? '<h3>Actual result</h3>' : ok ? '<h3>Correct prediction</h3>' : `<h3>Not quite</h3><ul>${(probs||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`;
+  setRes(`${head}<b>Actual output (${q.expected.rows.length} row${q.expected.rows.length===1?'':'s'})</b>${tableHtml(q.expected.cols,q.expected.rows)}<p style="margin:6px 0 0"><b>Why:</b> ${esc(q.explain)}</p>`, ok===true?'pass':ok===false?'fail':'info');
+}
+const rub=store.get('rub',{}); 
+function caseKey(q){
+  const c=q.case, got=rub[q.id]||[];
+  return `<div class="pb">${q.sql?`<div class="card"><b>Reference SQL</b><pre class="code">${esc(q.sql)}</pre><b>Reference pandas</b><pre class="code">${esc(q.pandas)}</pre><b>Expected output</b>${tableHtml(q.expected.cols,q.expected.rows,20)}</div>`:''}<div class="card note"><b>Model answer (say it in this order)</b><ol class="rules">${c.model.map((m,i)=>`<li><span class="n">${i+1}</span>${esc(m)}</li>`).join('')}</ol></div>
+  <div class="card rub"><b>Self-grade: tick what your answer covered</b>${c.rubric.map((r,i)=>`<label><input type="checkbox" data-rb="${i}" ${got.includes(i)?'checked':''}> <span>${esc(r)}</span></label>`).join('')}<div class="muted" id="rbN"></div><button class="btn" id="kwBtn" style="margin-top:8px">Check my written answer for rubric keywords</button><div id="kwOut" class="muted"></div></div>
+  <div class="card"><b>Common mistakes</b><ul>${c.mistakes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><b>Likely follow-ups</b><ul>${c.follow.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
+}
+function wireCaseKey(q){
+  const upd=()=>{ const n=(rub[q.id]||[]).length, t=q.case.rubric.length; const e=$('#rbN'); if(e) e.textContent=`${n}/${t} points covered. Tick at least ${Math.ceil(t*0.8)} to count as solved.`; };
+  document.querySelectorAll('[data-rb]').forEach(c=>c.onchange=()=>{ const a=rub[q.id]=rub[q.id]||[]; const i=Number(c.dataset.rb), k=a.indexOf(i); if(c.checked&&k<0) a.push(i); if(!c.checked&&k>=0) a.splice(k,1); store.set('rub',rub); upd(); markDone(q, a.length>=Math.ceil(q.case.rubric.length*0.8)); });
+  upd();
+  const kb=$('#kwBtn'); if(kb) kb.onclick=()=>{
+    const ans=(codes[codeKey(q,'case')]||'').toLowerCase(); const out=$('#kwOut');
+    if(ans.trim().split(/\s+/).length<15){ out.textContent='Write your answer first (at least a few sentences), then check it.'; return; }
+    const stop=new Set(['about','their','there','which','where','while','these','those','would','should','other','after','before','between','using','within','every','being','points','point','answer','covers','mentions','gives','names','states']);
+    out.innerHTML=q.case.rubric.map((r,i)=>{ const w=[...new Set((r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)))]; const hit=w.filter(x=>ans.includes(x.slice(0,Math.max(5,x.length-2)))); const ok=w.length?hit.length/w.length>=0.4:false; return `<div>${ok?'&#10003; likely covered':'&#9675; check this'}: ${esc(r)}</div>`; }).join('')+'<div style="margin-top:6px">This is a keyword match only. Judge the quality yourself, then tick the points you really covered.</div>';
+  };
+}
+function keyHtml(q){
+  if(q.kind==='case') return caseKey(q);
+  if(!S.key.revealed) return `<div class="pb"><div class="card"><h2>Solution answer key</h2><p class="muted">Try the problem first. The reference solution${q.kind==='python'?'':'s'} and the edge-case explanation are hidden until you reveal them.</p><button class="btn pri" id="reveal">Reveal solution</button></div></div>`;
+  const ms = q.modes ? q.modes : q.kind==='python' ? ['python'] : ['sql','pandas'];
+  const tab = S.key.tab && ms.includes(S.key.tab) ? S.key.tab : ms[0];
+  const code = tab==='sql'?q.sql: tab==='pandas'?q.pandas: q.ref;
+  return `<div class="modes">${ms.map(m=>`<button class="mode${tab===m?' on':''}" data-k="${m}">${modeLabel(m)}</button>`).join('')}</div><div class="pb">
+    <pre class="code">${esc(code)}</pre>
+    <div class="actions"><button class="btn" id="loadRef">Load into editor</button></div>
+    ${q.kind==='python'?`<div class="card"><b>Complexity</b><br>Time ${esc(q.time)}. Space ${esc(q.space)}.</div>`:`<div class="card"><b>Expected output</b>${tableHtml(q.expected.cols,q.expected.rows,20)}</div>`}
+    <div class="card note"><b>Explanation and edge cases</b><p style="margin:6px 0 0">${esc(q.explain)}</p><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div></div>`;
+}
+function wireKey(q){
+  if(q.kind==='case'){ wireCaseKey(q); return; }
+  const r=$('#reveal'); if(r) r.onclick=()=>{S.key.revealed=true;renderRight();};
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.key.tab=b.dataset.k;renderRight();});
+  const l=$('#loadRef'); if(l) l.onclick=()=>{ const tab=S.key.tab&&(q.kind==='python'?S.key.tab==='python':true)?S.key.tab:(q.kind==='python'?'python':'sql'); const m=q.kind==='python'?'python':tab; setCode(q,m,m==='sql'?q.sql:m==='pandas'?q.pandas:q.ref); S.mode=m; S.right='work'; renderRight(); toast('Reference loaded into the editor'); };
+}
+
+
+/* ---------- video links (open in a new tab; YouTube search, so links never go stale) ---------- */
+
+
+/* ---------- visual prerequisite card ---------- */
+const STG=[['src','Tables','rows come from here'],['join','JOIN','match rows on a key'],['where','WHERE','keep rows that pass'],['group','GROUP BY','one row per group'],['agg','Aggregate','SUM / COUNT / AVG'],['having','HAVING','filter the groups'],['win','Window','rank / LAG / running'],['sort','ORDER / LIMIT','sort and cut']];
+function flow(steps,on){return `<div class="flow">${steps.map((x,i)=>`${i?'<span class="ar">▶</span>':''}<div class="st ${on.includes(x[0])?'on':''}"><b>${esc(x[1])}</b>${esc(x[2]||'')}</div>`).join('')}</div>`;}
+function sqlStages(q){const s=(q.sql||'').toLowerCase(),s2=s.replace(/over\s*\([^)]*\)/g,'');const on=['src'];
+  if(/\bjoin\b|from \w+( \w+)?, \w+/.test(s))on.push('join'); if(/\bwhere\b/.test(s))on.push('where'); if(/group by/.test(s))on.push('group');
+  if(/\b(sum|count|avg|min|max)\s*\(/.test(s2))on.push('agg'); if(/\bhaving\b/.test(s))on.push('having'); if(/\bover\s*\(/.test(s))on.push('win'); if(/order by|limit/.test(s2))on.push('sort'); return on;}
+function venn(k,label){const id='c'+Math.random().toString(36).slice(2,7);const L='<circle cx="30" cy="26" r="20"',R='<circle cx="52" cy="26" r="20"';
+  let b=`<defs><clipPath id="${id}">${R}/></clipPath></defs>`;
+  const f='fill="var(--accent)" fill-opacity=".55"',o='fill="none" stroke="var(--muted)" stroke-width="1.5"';
+  if(k==='inner')b+=`${L} ${o}/>${R} ${o}/><g clip-path="url(#${id})">${L} ${f}/></g>`;
+  if(k==='left')b+=`${L} ${f}/>${R} ${o}/>${L} ${o}/>`;
+  if(k==='full')b+=`${L} ${f}/>${R} ${f}/>${L} ${o}/>${R} ${o}/>`;
+  if(k==='anti')b+=`${L} ${f}/>${R} fill="var(--panel)"/>${L} ${o}/>${R} ${o}/>`;
+  return `<div class="venn"><svg viewBox="0 0 82 52" width="100" height="64">${b}</svg><div>${label}</div></div>`;}
+const TVIS={
+ O1:()=>`<div class="venns">${venn('inner','<b>INNER</b><br>only matching keys')}${venn('left','<b>LEFT</b><br>all of A + matches')}${venn('full','<b>FULL</b><br>everything')}${venn('anti','<b>ANTI</b><br>A with no match<br>(LEFT + IS NULL)')}</div><ol class="rules"><li><span class="n">1</span>Per key: rows out = (matches in A) × (matches in B).</li><li><span class="n">2</span>NULL never equals NULL in a join (unless you say so).</li><li><span class="n">3</span>Unmatched side shows NULLs in LEFT / FULL.</li></ol>`,
+ O2:()=>`<table class="mini"><tr><th>Expression</th><th>Counts</th></tr><tr><td>COUNT(*)</td><td>every row</td></tr><tr><td>COUNT(col)</td><td>rows where col is not NULL</td></tr><tr><td>COUNT(DISTINCT col)</td><td>unique non-NULL values</td></tr><tr><td>SUM / AVG</td><td>skip NULLs; empty set gives NULL</td></tr><tr><td>GROUP BY col</td><td>NULL becomes its own group</td></tr></table>`,
+ O3:()=>`<table class="mini"><tr><th>score</th><th>ROW_NUMBER</th><th>RANK</th><th>DENSE_RANK</th></tr><tr><td>90</td><td>1</td><td>1</td><td>1</td></tr><tr><td>90</td><td>2</td><td>1</td><td>1</td></tr><tr><td>80</td><td>3</td><td>3</td><td>2</td></tr></table>`,
+ O4:()=>`<div class="row">${['5/2 → 2 (int)','5/2.0 → 2.5','NULL = NULL → unknown','NOT IN (…NULL) → no rows','ROUND(2.5) → 3, Python → 2'].map(x=>`<span class="bx">${esc(x)}</span>`).join('')}</div>`
+};
+function boxes(arr,hi,ptr,arrows){return `<div class="row">${arr.map((v,i)=>`${i&&arrows?'<span class="ar" style="align-self:flex-start;margin-top:6px">→</span>':''}<div class="cell"><div class="bx ${hi.includes(i)?'hi':''}">${esc(String(v))}</div><div class="pt">${ptr[i]?'▲ '+esc(ptr[i]):'&nbsp;'}</div></div>`).join('')}</div>`;}
+const PAT={
+'B1-1':['Hash map lookup',[2,7,11,15],[0],{0:'x'},['For each x ask: is target − x already in the dict?','Check first, then store x → index.','One pass: O(n) instead of O(n²).']],
+'B1-2':['Hash map with a key',['eat','tea','tan','ate'],[0,1,3],{},['Key = the word with its letters sorted.','dict[key].append(word).','Same key means same group.']],
+'B1-3':['Count, then pick',[1,1,1,2,2,3],[0,1,2],{},['Counter gives value → count.','Take the k largest counts (most_common or heap).','O(n log k).']],
+'B1-4':['Set + start of sequence',[100,4,200,1,3,2],[3,4,5],{3:'start (0 not in set)'},['Put all numbers in a set.','Only start counting where x−1 is NOT in the set.','Walk x+1, x+2… so each number is touched once: O(n).']],
+'B1-5':['Prefix sums + dict',[1,2,3,-1,4],[],{},['prefix[j] − prefix[i] = k  →  look up prefix[j] − k.','Seed the dict with {0: 1}.','Works with negatives; a sliding window would not.']],
+'B1-6':['Defaults are evaluated once',[],[],{},['def f(x, b=[]) creates ONE list at definition time.','Every call without b shares and grows it.','Use b=None, then create the list inside.']],
+'B2-1':['One pass, remember the min',[7,1,5,3,6,4],[1,4],{1:'buy (min so far)',4:'sell'},['Track the lowest price so far.','profit = price − min so far.','Keep the best profit.']],
+'B2-2':['Sort, then sweep',['[1,3]','[2,6]','[8,10]'],[0,1],{},['Sort by start.','If start ≤ last end → merge (end = max).','Otherwise start a new interval.']],
+'B2-7':['Kadane',[-2,1,-3,4,-1,2],[3,4,5],{3:'restart here'},['cur = max(x, cur + x).','best = max(best, cur).','All-negative input: start from the first element.']],
+'B2-8':['Prefix × suffix',[1,2,3,4],[],{1:'left of i × right of i'},['Left pass: product of everything to the left.','Right pass: multiply by product to the right.','No division, so zeros are safe.']],
+'B2-9':['Two pointers (move the shorter)',[1,8,6,2,5,4,8,3,7],[1,8],{0:'L',8:'R'},['area = min(h[L], h[R]) × (R − L).','Move the pointer at the SHORTER bar.','Moving the taller one can never help.']],
+'B2-10':['Sort + fix one + two pointers',[-4,-1,-1,0,1,2],[],{0:'i',1:'L',5:'R'},['Sort first.','For each i, scan L and R inward for sum 0.','Skip repeated values so triplets stay unique.']],
+'B2-11':['Sliding window',['a','b','c','a','b','c'],[1,2,3],{1:'L',3:'R'},['Grow R; remember each char’s last index.','If char already inside the window, jump L past it.','Answer = widest window seen.']],
+'B3-1':['Min-heap of size k',[3,2,1,5,6,4],[],{},['Push each number into a min-heap.','If size > k, pop the smallest.','The heap top is the kth largest.']],
+'B3-13':['Binary search: one half is sorted',[4,5,6,7,0,1,2],[],{0:'lo',3:'mid',6:'hi'},['Find which half is sorted.','Is target inside the sorted half? Go there.','Otherwise go to the other half.']],
+'B3-15':['Dutch flag (3 pointers)',[2,0,2,1,1,0],[],{0:'low, mid',5:'high'},['0 → swap with low, move low and mid.','1 → move mid.','2 → swap with high, move high only.']],
+'B3-16':['bisect left and right',[5,7,7,8,8,10],[3,4],{3:'left',5:'right − 1'},['bisect_left = first index of target.','bisect_right − 1 = last index.','Check the value really equals target.']],
+'B3-30':['Binary search on the answer',[1,2,3,4,5,6,7,11],[3],{3:'smallest speed that works'},['Answer lies between 1 and max(piles).','hours(k) = Σ ceil(p / k).','Feasible speeds form a monotonic yes/no line.']],
+'B3-31':['Sort + min-heap of end times',['0–30','5–10','15–20'],[],{},['Sort meetings by start.','If earliest end ≤ new start, reuse that room.','Heap size = rooms needed.']],
+'B4-17':['Stack',['(','[','{'],[2],{2:'top'},['Push every opener.','A closer must match the top.','Stack must be empty at the end.']],
+'B4-18':['Stack of (value, min so far)',['-2','0','-3'],[2],{2:'top'},['Store the running min with each element.','get_min = top’s min.','Pop restores the previous min.']],
+'B4-19':['Monotonic stack of indices',[73,74,75,71,69,72,76],[],{},['Keep indices of days still waiting.','New warmer day pops them and fills the gap.','Each index is pushed and popped once: O(n).']],
+'B5-1':['BFS with a queue',['1','2 3','4 5'],[],{},['Queue holds the current level.','Take len(queue) nodes, collect values.','Append their children for the next level.']],
+'B5-20':['Three pointers',[1,2,3,4],[],{0:'cur'},['Save cur.next before changing it.','Point cur.next back to prev.','Advance prev and cur.']],
+'B5-21':['Fast and slow pointers',[1,2,3,4],[],{1:'slow (+1)',3:'fast (+2)'},['slow moves 1, fast moves 2.','If they ever meet → cycle.','fast reaches the end → no cycle.']],
+'B5-23':['Pass bounds down',['low','<','node','<','high'],[2],{},['Every node must lie strictly between low and high.','Going left: high = node.val.','Going right: low = node.val.']],
+'B5-24':['Flood fill (BFS / DFS)',['1','1','0','0','1'],[0,1,4],{},['Scan every cell.','Unvisited 1? count + flood its neighbours.','Mark visited so it is never counted twice.']],
+'B5-30':['Dummy head + tail',[1,2,4],[],{0:'a'},['Compare the two heads.','Attach the smaller to tail, advance it.','Attach the leftover list at the end.']],
+'B5-31':['Recursion on the tree',['depth','=','1 + max(L, R)'],[],{},['Empty tree has depth 0.','Ask both children.','Add 1 for the current node.']],
+'B5-32':['Topological sort (in-degrees)',['0','1','2','3'],[0],{0:'in-degree 0'},['Count prerequisites for each course.','Process courses with in-degree 0.','If all n get processed → no cycle.']],
+'B6-25':['DP: add the last two',[1,1,2,3,5,8],[4,5],{5:'f(n-1)+f(n-2)'},['ways(n) = ways(n−1) + ways(n−2).','Only the last two values matter.','Same shape as Fibonacci.']],
+'B6-26':['DP: take or skip',[2,7,9,3,1],[1,2],{},['best[i] = max(best[i−1], best[i−2] + nums[i]).','Skip = keep previous best.','Take = previous-previous best + this house.']],
+'B6-27':['DP table over amounts',[0,1,1,2,2,1],[5],{5:'amount 5'},['dp[a] = 1 + min(dp[a − coin]).','Unreachable stays infinity → return −1.','Greedy fails for some coin sets.']],
+'B6-28':['Doubling',['[]','[1]','[2]','[1,2]'],[],{},['Start with [[]].','For each x, copy every subset and add x.','2ⁿ subsets in total.']]
+};
+const CF=[['data','Data'],['split','Split'],['fit','Fit'],['pred','Predict'],['eval','Evaluate']];
+const CFLOW={'C6-14':['split'],'C6-15':['split','eval'],'C6-16':['fit','eval'],'C6-17':['eval'],'C6-18':['data'],'C6-19':['eval'],'C6-20':['eval'],'C6-21':['pred','eval'],'C4-11':['split','fit'],'C4-12':['split','fit'],'C3-8':['fit','pred'],'C3-9':['fit','pred'],'C3-10':['fit'],'C3-30':['fit'],'C3-31':['fit'],'C2-5':['eval'],'C2-6':['eval'],'C2-7':['eval'],'C2-30':['eval'],'C5-13':['data'],'C5-24':['data'],'C5-25':['data'],'C5-30':['pred','eval']};
+function visualCard(q){
+  const t=D.topics[q.topic]; let diagram='',title=t.title;
+  if(q.part==='A'){ diagram=flow(STG,sqlStages(q)); }
+  else if(q.part==='O'){ diagram=(TVIS[q.topic]||(()=>''))(); }
+  else if(q.part==='B'){ const p=PAT[q.id]; if(p){ title=p[0]; diagram=boxes(p[1],p[2],p[3],/^B5-(20|21|30)/.test(q.id))+`<ol class="rules">${p[4].map((r,i)=>`<li><span class="n">${i+1}</span>${esc(r)}</li>`).join('')}</ol>`; } }
+  else { const on=CFLOW[q.id];
+    if(on) diagram=flow(CF.map(x=>[x[0],x[1],'']),on)+(/^C4/.test(q.id)?'<div class="warnbox">Fit on TRAIN only, then apply to test.</div>':'');
+    else if(q.topic==='C1') diagram=flow([['a','Assume H0',''],['b','Simulate / compute',''],['c','Compare to observed',''],['d','p-value · CI · n','']],['a','b','c','d']);
+    else if(q.topic==='C7') diagram=flow([['a','Define outcomes',''],['b','Count or simulate',''],['c','Favourable ÷ total','']],['a','b','c']); }
+  if(q.part==='D'){ const st=q.case.framework.map((f,i)=>['d'+i,f[0],f[1]]); diagram=flow(st,st.map(x=>x[0])); }
+  else if(!diagram){ const st=q.plan.map((p,i)=>['s'+i,'Step '+(i+1),p]); diagram=flow(st,st.map(x=>x[0]))+(q.example?`<div class="exio"><b>Example</b><code>${esc(q.example.call)}</code><span class="ar">▶</span><code>${esc(q.example.out)}</code></div>`:''); }
+  const chips=[`<span class="chip ready">${esc(title)}</span>`,`<span class="chip">${q.level==='A'?'Advanced':q.level==='E'?'Easy':'Medium'}</span>`];
+  if(q.time)chips.push(`<span class="chip">time ${esc(q.time)}</span>`,`<span class="chip">space ${esc(q.space)}</span>`);
+  const nudge=(q.hints||[]).slice(0,2).map(h=>`<li>${esc(h)}</li>`).join('');
+  return `<div class="card vis"><div class="vh">${chips.join('')}</div>${diagram}${nudge?`<b>Nudges</b><ul>${nudge}</ul>`:''}<div class="warnbox">⚠ ${esc(t.gotchas[0]||'')}</div></div>`;
+}
+
+
+function lessonHtml(id,open){const l=D.lessons[id]; if(!l)return '';
+  return `<details class="card lsn" ${open?'open':''}><summary><b>${esc(l.t)}</b></summary><p>${esc(l.what)}</p><b>How it works</b><ol>${l.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol><b>Worked example</b><pre class="ex">${esc(l.ex)}</pre><b>Common mistakes</b><ul>${l.bad.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>`;}
+function planHtml(q){return `<div class="card"><h2>How to attack this question</h2><ol class="rules">${q.plan.map((p,i)=>`<li><span class="n">${i+1}</span>${esc(p)}</li>`).join('')}</ol><div class="warnbox" style="background:var(--okbg);color:var(--ok)">✔ Sanity check: ${esc(q.check)}</div></div>`;}
+
+/* ---------- theory guide ---------- */
+function topicHtml(k){
+  const t=D.topics[k]; const qs=Q.filter(q=>q.topic===k);
+  return `<div class="topic"><h3>${k}. ${esc(t.title)} <span class="muted">(${t.total} question${t.total===1?'':'s'})</span></h3><b>Know before you start</b><ul>${t.concepts.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><b>Gotchas and edge cases</b><ul>${t.gotchas.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>${qs.length?`<div class="muted">Seeded questions: ${qs.map(q=>esc(q.title)).join('; ')}</div>`:''}</div>`;
+}
+function guideText(keys){
+  return keys.map(k=>{ const t=D.topics[k]; return `${k}. ${t.title}\n  Know:\n${t.concepts.map(c=>'   - '+c).join('\n')}\n  Gotchas:\n${t.gotchas.map(c=>'   - '+c).join('\n')}`; }).join('\n\n');
+}
+function copyText(txt){ try{ navigator.clipboard.writeText(txt).then(()=>toast('Copied to clipboard'),()=>toast('Copy was blocked. Select the text and copy it.')); }catch(e){ toast('Copy was blocked. Select the text and copy it.'); } }
+function doPrint(){ document.body.classList.add('printing'); let ok=true; try{ window.print(); }catch(e){ ok=false; } setTimeout(()=>document.body.classList.remove('printing'),500); toast('If nothing opened, printing is blocked in this viewer. Open the page in its own tab and press Ctrl/Cmd+P.'); }
+function openSheet(k){
+  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div id="sheet"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><h2 style="margin:0;flex:1">Prerequisite sheet</h2><button class="btn" id="mCopy">Copy as text</button><button class="btn" id="mPrint">Print</button><button class="btn" id="mClose">Close</button></div>${topicHtml(k)}</div></div>`;
+  $('#mClose').onclick=()=>$('#modalRoot').innerHTML=''; $('#modal').onclick=e=>{ if(e.target.id==='modal') $('#modalRoot').innerHTML=''; };
+  $('#mCopy').onclick=()=>copyText(guideText([k]));
+  $('#mPrint').onclick=()=>{ $('#guideView').innerHTML=`<div class="guide">${topicHtml(k)}</div>`; doPrint(); };
+}
+function renderGuide(focus){
+  const keys=Object.keys(D.topics); const qf=S.guideQ.toLowerCase();
+  let h=`<div class="guide"><div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><h1 style="margin:0;flex:1">Prerequisite guide</h1><input id="gSearch" placeholder="Search the guide" value="${esc(S.guideQ)}" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text)"><button class="btn" id="gCopy">Copy as text</button><button class="btn pri" id="gPrint">Print / save as PDF</button></div><p class="muted noprint">Concise concept notes and edge cases for every topic. Read the topic before you attempt its questions.</p>`;
+  Object.entries(PARTS).forEach(([p,name])=>{
+    const ks=keys.filter(k=>D.topics[k].part===p && (!qf||(k+' '+D.topics[k].title+' '+D.topics[k].concepts.join(' ')+' '+D.topics[k].gotchas.join(' ')).toLowerCase().includes(qf)));
+    if(!ks.length) return;
+    h+=`<div class="part"><h2>${esc(name)}</h2>${ks.map(k=>`<div id="g-${k}">${topicHtml(k)}</div>`).join('')}</div>`;
+  });
+  h+='</div>'; $('#guideView').innerHTML=h;
+  $('#gSearch').oninput=e=>{ S.guideQ=e.target.value; const pos=e.target.selectionStart; renderGuide(); const i=$('#gSearch'); i.focus(); i.setSelectionRange(pos,pos); };
+  $('#gCopy').onclick=()=>copyText(guideText(keys)); $('#gPrint').onclick=doPrint;
+  if(focus){ const el=$('#g-'+focus); if(el) el.scrollIntoView(); }
+}
+function showView(v, focus){
+  S.view=v; $('#practiceView').classList.toggle('hide',v!=='practice'); $('#guideView').classList.toggle('hide',v!=='guide');
+  $('#tabPractice').classList.toggle('on',v==='practice'); $('#tabGuide').classList.toggle('on',v==='guide');
+  if(v==='guide'){ renderGuide(focus); try{ history.replaceState(null,'','#theory'); }catch(e){} }
+  else if(S.qid){ try{ history.replaceState(null,'','#'+hashFor(S.qid)); }catch(e){} }
+}
+
+
+function flagModal(q){
+  const cur=flags[q.id];
+  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">Report an issue: ${esc(q.id)}</h2><p class="muted">Use this when a correct answer was marked wrong, the expected output looks wrong, or the question is unclear. Your note is saved with your progress export, so you can send the list to be fixed.</p><textarea id="flagTxt" rows="4" style="width:100%" placeholder="What looked wrong? Paste your code if a correct answer failed."></textarea><div style="text-align:right;margin-top:10px"><button class="btn" id="flagClr">Clear flag</button> <button class="btn" id="flagX">Cancel</button> <button class="btn pri" id="flagOk">Save</button></div></div></div>`;
+  $('#flagTxt').value=cur?cur.note:'';
+  $('#flagX').onclick=()=>$('#modalRoot').innerHTML='';
+  $('#flagClr').onclick=()=>{ delete flags[q.id]; store.set('flag',flags); $('#modalRoot').innerHTML=''; renderRight(); };
+  $('#flagOk').onclick=()=>{ const t=$('#flagTxt').value.trim().slice(0,500); if(!t){ toast('Write a short note first.'); return; } flags[q.id]={note:t,t:Date.now(),code:(codes[codeKey(q,S.mode)]||'').slice(0,1500)}; store.set('flag',flags); $('#modalRoot').innerHTML=''; renderRight(); toast('Flagged'); };
+}
+/* ---------- progress: account sync (db), export / import ---------- */
+const SYNC={state:'local',ref:null,timer:null,ready:false};
+function setSync(st,txt){ SYNC.state=st; const e=$('#syncDot'); if(e) e.textContent=txt; }
+function localTs(){ try{ return Number(localStorage.getItem('dip.ts'))||0; }catch(e){ return 0; } }
+function snapshot(){ return {v:1, ts:localTs()||Date.now(), done:done, codes:codes, rub:rub, flags:flags, sat:sat}; }
+function mergeIn(d, prefer){
+  if(!d||typeof d!=='object') return;
+  const dn=d.done&&typeof d.done==='object'?d.done:{}; Object.keys(dn).forEach(k=>{ if(Q_IDS.has(k)) done[k]=1; });
+  const dc=d.codes&&typeof d.codes==='object'?d.codes:{}; Object.keys(dc).forEach(k=>{ if(typeof dc[k]==='string' && (prefer||codes[k]===undefined)) codes[k]=dc[k]; });
+  const df=d.flags&&typeof d.flags==='object'?d.flags:{}; Object.keys(df).forEach(k=>{ if(Q_IDS.has(k)&&df[k]&&typeof df[k].note==='string') flags[k]=flags[k]||{note:df[k].note.slice(0,500),t:Number(df[k].t)||0}; });
+  const ds=d.sat&&typeof d.sat==='object'?d.sat:{}; Object.keys(ds).forEach(k=>{ const t=Number(ds[k]); if(Q_IDS.has(k)&&t>0&&!(sat[k]>=t)) sat[k]=t; });
+  const dr=d.rub&&typeof d.rub==='object'?d.rub:{}; Object.keys(dr).forEach(k=>{ if(Array.isArray(dr[k])){ const a=rub[k]=rub[k]||[]; dr[k].forEach(i=>{ if(Number.isInteger(i)&&!a.includes(i)) a.push(i); }); } });
+}
+const Q_IDS=new Set(Q.map(q=>q.id));
+function refreshAfterMerge(){ updateProgress(); renderList(); if(S.qid){ const ed=document.activeElement&&document.activeElement.id==='ed'; if(!ed) renderRight(); } }
+function persistLocal(){ try{ localStorage.setItem('dip.done',JSON.stringify(done)); localStorage.setItem('dip.code',JSON.stringify(codes)); localStorage.setItem('dip.rub',JSON.stringify(rub)); localStorage.setItem('dip.flag',JSON.stringify(flags)); localStorage.setItem('dip.sat',JSON.stringify(sat)); }catch(e){} }
+window.__syncPush=function(){
+  if(!SYNC.ready||!SYNC.ref) return; clearTimeout(SYNC.timer); setSync('saving','(saving...)');
+  SYNC.timer=setTimeout(async()=>{
+    try{ let s=snapshot(); if(JSON.stringify(s).length>900000){ s={v:1,ts:s.ts,done:done,codes:{},rub:rub}; toast('Progress is large: syncing solved marks only. Use Export for your code.'); }
+      await SYNC.ref.set(s); setSync('ok','(saved to your account)'); }
+    catch(e){ setSync('err','(sync failed, browser only)'); }
+  },1500);
+};
+async function syncInit(){
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user){ setSync('local','(browser only)'); return; }
+    const id=await user.id(); if(!id){ setSync('local','(browser only)'); return; }
+    const ref=db.doc('data/users/'+id+'/progress');
+    const snap=await Promise.race([ref.get(), new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);
+    if(snap.exists){ const d=snap.data(); const newer=(d.ts||0)>localTs(); mergeIn(d,newer); persistLocal(); refreshAfterMerge(); }
+    SYNC.ref=ref; SYNC.ready=true; setSync('ok','(saved to your account)');
+    try{ localStorage.setItem('dip.ts',String(Math.max(localTs(),Date.now()))); }catch(e){}
+    window.__syncPush();
+  }catch(e){ setSync('local','(browser only)'); }
+}
+function progressModal(){
+  const n=Object.keys(done).length;
+  $('#modalRoot').innerHTML=`<div class="modal" id="modal"><div><h2 style="margin-top:0">Your progress</h2>
+    <p class="muted">${n} solved, ${Object.keys(flags).length} flagged. ${SYNC.ready?'It is saved to your signed-in account and follows you across devices (solved marks and rubric ticks merge; your latest code wins).':'You are not signed in here, so progress lives only in this browser. Export a backup so it is never lost.'}</p>
+    <button class="btn pri" id="pgExp" style="display:block;width:100%;margin:8px 0">Export progress (JSON file)</button>
+    <label class="btn" style="display:block;width:100%;margin:8px 0;text-align:center;cursor:pointer">Import progress file<input type="file" id="pgImp" accept="application/json,.json" style="display:none"></label>
+    <div class="muted">Import merges with what you have: solved marks are added, and your saved code is replaced by the file's version.</div>
+    <div style="text-align:right;margin-top:10px"><button class="btn" id="pgX">Close</button></div></div></div>`;
+  $('#pgX').onclick=()=>$('#modalRoot').innerHTML='';
+  $('#pgExp').onclick=async()=>{
+    const text=JSON.stringify(snapshot(),null,1), name='data-interview-progress.json';
+    try{ const dl=await claude.use('downloads'); if(dl&&dl.save){ await dl.save({filename:name,data:text}); toast('Progress exported'); return; } }catch(e){}
+    try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast('Progress exported'); }catch(e){ toast('Export is not available here.'); }
+  };
+  $('#pgImp').onchange=async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    try{ const d=JSON.parse(await f.text()); if(!d||typeof d!=='object'||!d.done) throw new Error('bad');
+      mergeIn(d,true); persistLocal(); try{ localStorage.setItem('dip.ts',String(Date.now())); }catch(_){} refreshAfterMerge(); window.__syncPush(); toast('Progress imported'); $('#modalRoot').innerHTML=''; }
+    catch(err){ toast('That file is not a progress export.'); }
+  };
+}
+
+/* ---------- init ---------- */
+function theme(t){ document.documentElement.setAttribute('data-theme',t); store.set('theme',t); }
+(function(){
+  const t=store.get('theme', (window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'); theme(t);
+  $('#mockBtn').onclick=mockModalOpen; $('#mockTimer').onclick=mockEndAsk;
+  $('#progBtn').onclick=progressModal; syncInit();
+  $('#themeBtn').onclick=()=>theme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+  $('#tabPractice').onclick=()=>showView('practice'); $('#tabGuide').onclick=()=>showView('guide');
+  $('#chipSql').onclick=()=>ensureSql().catch(()=>toast('SQL engine could not load here. Self-check mode is used instead.'));
+  $('#chipPy').onclick=()=>ensurePy(['numpy']).catch(()=>toast('Python engine could not load here. Self-check mode is used instead.'));
+  buildFilters();
+  document.addEventListener('click',()=>{ if(S.msOpen){ S.msOpen=null; buildFilters(); } });
+  $('#fClear').onclick=()=>{ S.f={part:[],topic:[],level:[],prio:[],status:[],q:''}; S.msOpen=null; buildFilters(); renderList(); };
+  $('#expAll').onclick=()=>{ Object.keys(D.topics).forEach(k=>S.open['t'+k]=true); Object.keys(PARTS).forEach(k=>S.open['p'+k]=true); renderList(); };
+  $('#colAll').onclick=()=>{ Object.keys(D.topics).forEach(k=>S.open['t'+k]=false); renderList(); };
+  updateProgress(); renderList(); renderLeft();
+  function fromHash(){ const h=(location.hash||'').slice(1).toLowerCase(); if(h==='theory'){ showView('guide'); return; } const q=Q.find(x=>x.id.toLowerCase()===h); if(q){ showView('practice'); openQ(q.id,true); } }
+  window.addEventListener('hashchange',fromHash); fromHash();
+  if(!S.qid){ const first=Q.find(q=>!done[q.id])||Q[0]; if(first) openQ(first.id,true); }
+})();
+})();
+</script>
+</body>
+</html>

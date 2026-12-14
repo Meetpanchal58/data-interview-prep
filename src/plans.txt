@@ -1,0 +1,270 @@
+A1-1 | null,order | Start from all customers. ; Remember that referee_id <> 2 is unknown for NULL referees. ; Keep rows where referee_id <> 2 OR referee_id IS NULL. | 8 customers minus those referred by 2 (check how many have referee_id = 2).
+A1-2 | dedupe,groupby | Group rows by email. ; Count rows per group. ; Keep groups with count > 1 (HAVING). | Only emails that really repeat; counts add up to the duplicate rows.
+A1-3 | dedupe | Decide the keep rule: smallest id per email. ; Find MIN(id) per email (or ROW_NUMBER = 1). ; Return the rows that match those ids. | One row per distinct email.
+A2-49 | strings,groupby | Cut the text after '@' to get the domain. ; Group by the domain. ; Count users per domain. | Counts sum to the total number of users.
+A2-4 | strings | Look at the codes as space-separated words. ; Match DIAB1 only at the start of the whole text or right after a space. ; Return id and name. | XDIAB100 must NOT match; DIAB100 must.
+A2-5 | case_bin,groupby | Turn review_count into a bin label with CASE (or pd.cut). ; Group by the label. ; Count businesses. | Bin counts add up to all businesses; edges 5/6, 15/16, 30/31 land in the right bin.
+A2-6 | strings,cte | Split each draft into single words (recursive CTE in SQL, split+explode in pandas). ; Drop empty strings. ; Group by word and count. | Total counts equal the total number of words across drafts.
+A3-1 | dates,selfjoin | Pair each record with the record of the PREVIOUS CALENDAR day (not just the previous row). ; Compare temperatures. ; Return ids where today is warmer. | Gaps in dates must not create false comparisons.
+A3-8 | dates,groupby | Pick the window: after (today - 30 days) up to today. ; Filter the rows. ; Count comments per user. | Old 2019 comment is excluded; boundary day is decided consciously.
+A3-9 | dates,groupby | Filter March with a half-open range (>= Mar 1, < Apr 1). ; Group by customer. ; Sum amount; sort descending. | A sale on 31 March is included, one on 1 April is not.
+A3-10 | dates | Compute days between booked_on and check_in per row. ; Average the differences. ; Round to 2 decimals. | Average of the four row gaps.
+A4-1 | groupby,window | Find the maximum salary per department. ; Join back (or rank within the department). ; Keep every employee equal to the max so ties stay. | Departments with two top earners show both.
+A4-2 | case_bin,groupby | Create a category with CASE for each salary range. ; Group and count. ; Make sure empty categories still show (start from a category list and LEFT JOIN). | All four categories appear, even with 0.
+A4-12 | pct,groupby | Count registrations per contest. ; Divide by the TOTAL number of users (not registrations). ; Multiply by 100.0 and round; sort with a tie-break. | Percentages are out of the same denominator.
+A4-13 | groupby,selfjoin | Count rows per manager_id (ignore NULL). ; Keep managers with count >= 3. ; Join back to get the manager's name. | Only people who actually manage others.
+A4-14 | groupby | Compute base + bonus per row. ; Group by title and gender. ; Average and round. | One row per (title, gender) pair.
+A4-16 | groupby,joins,setops | Answer 1: join raters to ratings, count per user, order by count desc then name, take 1. ; Answer 2: filter February 2020, average rating per movie, order by avg desc then title, take 1. ; Stack the two answers (UNION ALL). | Two rows, one column; ties broken alphabetically.
+A5-1 | joins,null | LEFT JOIN customers to orders. ; Keep rows where the order side is NULL. ; Return the customer names. | Customers whose order columns are NULL.
+A5-2 | selfjoin | Join employees to employees on manager_id = id. ; Compare salary of employee to manager. ; Return the employee names. | Employees without a manager are not returned.
+A5-3 | joins,groupby | Filter orders to done. ; Join customers (city) and products (price, category). ; Revenue = qty * price; group by city and category. | Total revenue equals the sum of done orders' qty * price.
+A5-4 | fanout,joins | Notice shipments has many rows per order. ; Aggregate shipments per order FIRST. ; Join to done orders and sum per customer. | Units not inflated by the shipment rows.
+A5-19 | joins,groupby | Filter trades to Completed. ; Join to users for the city. ; Count per city, sort descending, keep 3. | Cancelled trades are not counted.
+A5-20 | joins,groupby | Join sales to the rate table by currency. ; Multiply amount by the rate. ; Sum per region and round. | Every row found a rate (otherwise use LEFT JOIN and inspect NULLs).
+A5-21 | groupby,division | Count distinct clients per user. ; Keep users with exactly 1 client. ; Count those users per client (distinct). | A user on two clients counts for neither.
+A5-22 | selfjoin | Join employees to itself on dept_id. ; Keep a.id < b.id. ; Return the two names. | n(n-1)/2 pairs per department.
+A5-23 | dates,groupby,division | Keep orders from Jan-Feb 2024. ; Group by customer. ; Keep customers with 2 DISTINCT months. | Two orders in the same month do not qualify.
+A6-1 | window | Rank DISTINCT salaries from high to low (DENSE_RANK). ; Take rank 2. ; Return NULL if it does not exist. | Equal top salaries count as one rank.
+A6-2 | window | Rank salaries within each department with DENSE_RANK. ; Keep rank <= 3. ; Join to department names. | At most 3 distinct salary levels per department, but possibly more people.
+A6-3 | streak,lagrun | Compare each num with the previous two rows (LAG or self join on id). ; Keep rows where all three are equal. ; Return distinct num. | A value must appear 3 times in consecutive ids.
+A6-25 | window | Use DENSE_RANK ordered by score descending. ; Return score and rank. | Ties share a rank and there are no gaps.
+A6-27 | lagrun | Order people by turn. ; Compute the running total of weight. ; Keep rows with total <= 1000 and take the last. | Stop at the first person who does not fit.
+A6-28 | lagrun | Order days. ; Sum the current and previous 6 days. ; Drop the first 6 days (incomplete window); average = sum / 7. | One row per day assumed.
+A6-29 | window,dedupe | Partition by customer, order by date desc (then order_id desc). ; Keep row number 1. | One row per customer.
+A6-30 | lagrun | Partition by customer. ; Order by date then order_id. ; Running SUM of qty. | Each customer's total restarts from their first order.
+A7-30 | pivot,groupby | Group by id. ; For each month use SUM(CASE WHEN month = X THEN revenue END). ; Name the columns as asked. | Missing months are NULL.
+A7-31 | pivot | Turn each store column into rows (UNION ALL or melt). ; Add the store name as a column. ; Drop NULL prices. | 5 rows for 6 cells with one NULL.
+A7-32 | strings,cte,groupby | Split the category text on ';' into rows. ; Keep each business's review_count with each category. ; Group by category and sum. | A business with 2 categories counts in both.
+A8-1 | cohort,joins | Find each player's first login date. ; Check whether they logged in again the next day. ; Divide those players by all players; round. | A fraction between 0 and 1.
+A8-33 | groupby | Count tweets per user. ; Group the counts: how many users have each count. | Users add up to all users.
+A8-34 | case_bin,dates,pct | Filter to 2022. ; Count clicks and impressions per app. ; CTR = 100 * clicks / impressions, rounded. | Use 100.0 to avoid integer division.
+A8-35 | pct,lagrun | Total revenue. ; Sort customers by revenue desc; running share of the total. ; Keep customers until the share BEFORE them is under 80%. | The last included customer crosses 80%.
+A8-36 | pct,groupby | Total balance per rate type. ; Divide by the grand total. ; Round. | Shares add to 100.
+A8-37 | lagrun,pct | Order by year within each product. ; Use LAG for last year's spend. ; (this - last) / last * 100. | First year of each product is NULL.
+A8-38 | window,median | Compute PERCENT_RANK within each state by fraud_score. ; Keep rows with rank >= 0.75. | Top quarter inside each state, not overall.
+A8-39 | cohort,groupby | Cohort = each user's first month. ; Months since = event month - cohort month. ; Count distinct users per (cohort, months_since). | Month 0 count = cohort size.
+A8-40 | groupby,dates,case_bin | Keep done orders and compute qty * price. ; Per customer: days since last order, order count, total spend. ; Label loyal / other with CASE. | One row per customer.
+A8-53 | lagrun | Order months. ; Average of the current and previous two months. ; Keep only months that have 3 months of history. | Four rows from six months.
+A9-41 | vector,case_bin | Choose the discount by tier. ; Use np.select (no apply). ; Return the final price. | Gold 80%, silver 90%, others 100%.
+A9-47 | pct,window | Compute total salary per department without collapsing rows (window or transform). ; Divide each salary by it. ; Multiply by 100 and round. | Each department's percentages add to 100.
+A9-48 | asof | For each trade find the latest quote with time <= trade time. ; Return its price; NULL if none. | The 09:10 trade uses the 09:10 quote.
+A10-1 | median | Number the rows in each department by salary and count the group. ; Pick the middle one or two rows. ; Average them. | Even count averages two rows.
+A10-2 | cohort,counts | Count distinct users at each step. ; Divide by distinct users at the first step. | Percentages never increase down the funnel.
+A10-3 | spine,dates | Build the list of days 03-01 to 03-06. ; LEFT JOIN daily_sales. ; COALESCE the amount to 0. | Six rows.
+A10-42 | streak,lagrun | Order each user's clicks by time. ; Flag a click as a new session if it is the first or more than 30 minutes after the previous one. ; Sum the flags per user. | A gap of exactly 30 minutes is NOT a new session.
+A10-43 | cohort | Count distinct users per day, then average. ; Count distinct users overall (MAU). ; Divide. | Stickiness between 0 and 1.
+A10-44 | division | Total number of distinct months. ; Count distinct months per customer. ; Keep those equal to the total. | Repeat purchases in a month do not matter.
+A10-45 | asof,selfjoin | Join reservations to themselves on room. ; Keep r1 < r2. ; Keep pairs where a.start <= b.end and b.start <= a.end. | Touching dates count as overlap (inclusive).
+A10-46 | cte | Anchor: the person with no manager at level 0. ; Step: people whose manager is in the previous level, level + 1. ; Stop when no one new appears. | Everyone appears exactly once.
+A10-50 | window,dedupe | Order each user's plan changes by date descending. ; Keep the first row per user. | Rows are not stored in date order, so sort first.
+A10-51 | streak | Remove duplicate days. ; Subtract the row number from the day number: constant within a run. ; Group by user and that value, count; take the max per user. | Gaps split runs.
+A10-52 | lagrun,pct | Order months. ; LAG for the previous month. ; (this - previous) / previous * 100. | First month is NULL.
+O1-1 | predict,joins,null | List both tables with row numbers. ; For each A row list the matching B rows (NULL matches nothing). ; Add unmatched A rows once with NULL y. | Count rows before writing them.
+O1-2 | predict,joins | Count matches per key on both sides. ; Multiply the counts. ; Add up. | NULL and keys with no partner give 0 rows.
+O1-3 | predict,joins,null | Normal matches first. ; Then add the pair where both keys are NULL (the extra OR). | One more row than the plain inner join.
+O1-4 | predict,joins | A condition in ON only decides matching; unmatched left rows stay. ; Do the matching with that condition. ; Then add unmatched left rows. | Left rows are all preserved.
+O1-5 | predict,joins | Cross join = rows(A) x rows(B). ; Self join pairs: same key and x1 < x2. | Cross = 25.
+O1-6 | predict,null,operators | List B's keys and note the NULL. ; For each A key ask: NOT IN (list with NULL) is unknown or false. ; Count the TRUE rows. | Zero rows is a legitimate answer.
+O1-7 | predict,setops | Write the distinct key sets with NULL. ; Union, intersect, except by hand. ; Union all just adds counts. | NULL is equal to NULL in set operations.
+O1-8 | predict,fanout | Join and list the rows. ; Sum x over joined rows. ; Compare to the true sum over A rows. | The joined sum is larger because of duplicates.
+O2-9 | predict,counts | COUNT(*) counts rows. ; COUNT(k) skips NULL. ; COUNT(DISTINCT k) counts unique non-NULL. | Three different numbers.
+O2-10 | predict,counts,joins | Do the LEFT JOIN rows first. ; COUNT(*) all rows; COUNT(y) non-NULL y; DISTINCT a.k unique. | Unmatched rows have NULL y.
+O2-11 | predict,null,counts | AVG skips NULL: sum / non-NULL count. ; COALESCE(k,0) counts NULL as 0 so the divisor grows. | The two averages differ.
+O2-12 | predict,counts,groupby | Group by k including NULL as a group. ; Count and sum in each. | One extra group for NULL.
+O2-13 | predict,groupby,order | WHERE first on rows. ; Then group. ; Then HAVING on group sums. | Different from HAVING only.
+O2-14 | predict,counts | No rows pass the filter. ; SUM/AVG of nothing is NULL; counts are 0. | One row with NULL, NULL, 0, 0.
+O3-15 | predict,ties,window | Sort by score. ; ROW_NUMBER numbers the rows. ; RANK gaps after ties; DENSE_RANK does not. | Compare the three columns.
+O3-16 | predict,ties,lagrun | Order by the value. ; Tied rows are peers and share one running total (all peers added). | Equal ORDER BY values give equal totals.
+O4-17 | predict,null,operators | Any arithmetic or comparison with NULL is NULL. ; Use the three-valued logic for AND/OR. | Write NULL, not 0.
+O4-18 | predict,operators | Integer division truncates. ; Use .0 for decimals. ; ROUND(2.5) is 3 in SQLite. | Four numbers.
+O4-19 | predict,operators,dates | Rows with a time of day are later than midnight of the end date. ; Check each id against the range. | Rows on the last day are lost.
+O4-20 | predict,counts,groupby | DISTINCT keeps one NULL; COUNT(DISTINCT) ignores NULL; GROUP BY forms a NULL group. | Compare the four numbers.
+B1-1 | hashmap,bigo | Go through the list once. ; For each x compute target - x and look it up in the dict. ; If found return both indexes; else store x. | O(n) time, O(n) space.
+B1-2 | hashmap | Make a key for each word that is equal for anagrams (sorted letters). ; Append the word to dict[key]. ; Return the groups. | Words in a group use the same letters.
+B1-3 | hashmap,heap | Count each value. ; Take the k values with the largest counts. | Any order is accepted.
+B1-4 | hashmap | Put all numbers in a set. ; Only start at numbers whose predecessor is missing. ; Count upward while the next number exists. | O(n), not O(n log n).
+B1-5 | prefix,hashmap | Keep a running sum. ; Add count of (running - k) seen before. ; Record the running sum. Start with {0: 1}. | Negatives are fine.
+B1-6 | pygotcha | Notice the default list is shared. ; Use None as the default and create a list inside. | Two calls do not share state.
+B2-1 | bigo | Track the lowest price seen so far. ; Profit if sold today = price - lowest. ; Keep the best profit. | Return 0 if prices only fall.
+B2-2 | intervals | Sort by start. ; Compare each interval with the last merged one. ; Extend the end or add a new interval. | Contained intervals do not shrink the end.
+B2-7 | dp | Keep the best sum of a subarray ending here. ; cur = max(x, cur + x). ; Track the maximum. | Works for all-negative input.
+B2-8 | prefix | Left pass: product of everything before each index. ; Right pass: multiply by product of everything after. | No division.
+B2-9 | twoptr | Start with pointers at both ends. ; Compute the area. ; Move the shorter side inward. | O(n).
+B2-10 | twoptr | Sort. ; Fix the first number. ; Two pointers on the rest. ; Skip duplicates. | No repeated triplets.
+B2-11 | window | Expand the window to the right. ; If a character repeats inside the window, move the left edge past its last position. ; Track the longest window. | 'abba' gives 2.
+B3-1 | heap | Keep a min-heap of size k. ; Push each number; pop if size exceeds k. ; The top is the kth largest. | O(n log k).
+B3-13 | binsearch | At each step find the sorted half. ; Check if the target lies in it. ; Discard the other half. | O(log n).
+B3-15 | twoptr | Three pointers low, mid, high. ; 0 goes left, 2 goes right, 1 stays. ; Finish when mid passes high. | One pass, in place.
+B3-16 | binsearch | First position = bisect_left. ; Last position = bisect_right - 1. ; Return [-1,-1] if absent. | Check the value at the left index.
+B3-30 | binsearch | The answer lies between 1 and max pile. ; For a guessed speed compute hours. ; Hours <= h means go smaller, otherwise go bigger. | Smallest feasible speed.
+B3-31 | heap,intervals | Sort by start. ; Heap of end times. ; If the earliest end <= start reuse the room, else add one. | Heap size = rooms.
+B4-17 | stack | Push openers. ; On a closer pop and compare. ; Stack must be empty at the end. | Empty string is valid.
+B4-18 | stack | Push (value, minimum so far). ; get_min reads the top's minimum. | All O(1).
+B4-19 | stack | Keep a stack of indexes of unresolved days. ; A warmer day pops and fills answers. | O(n).
+B5-1 | tree | Use a queue starting with the root. ; Process one level at a time (len of queue). ; Add children. | A list of levels.
+B5-20 | linked | Keep prev and cur. ; Save next, point cur back to prev. ; Move on. | Return prev at the end.
+B5-21 | linked | slow moves 1, fast moves 2. ; If they meet there is a cycle. | O(1) memory.
+B5-23 | tree | Recurse with (low, high). ; Node must be strictly between. ; Left: high = value; right: low = value. | Checking only parents is wrong.
+B5-24 | tree | Scan the grid. ; At each unvisited '1' start BFS/DFS. ; Mark the whole island visited, add 1. | Count of starts.
+B5-30 | linked | Dummy head and a tail pointer. ; Attach the smaller head each time. ; Attach the leftover. | Return dummy.next.
+B5-31 | tree | Base case: empty = 0. ; 1 + max of both children. | Skewed trees are deep.
+B5-32 | tree | Build neighbours and in-degrees. ; Process in-degree 0 nodes. ; All processed = no cycle. | A cycle leaves nodes unprocessed.
+B6-25 | dp | ways(n) = ways(n-1) + ways(n-2). ; Keep only two values. | Same as Fibonacci.
+B6-26 | dp | For each house choose skip or take. ; best = max(prev, prev2 + value). | O(1) memory.
+B6-27 | dp | dp[a] = fewest coins for amount a. ; Try each coin. ; Unreachable stays infinite, then return -1. | dp[0] = 0.
+B6-28 | backtrack | Start with the empty set. ; For each number copy all subsets and add it. | 2^n results.
+C1-1 | hyp,prob | Assume the coin is fair. ; Simulate many experiments. ; p = share at least as extreme as the observed. | Seed the generator.
+C1-2 | eda | Group rows by the key. ; Collect values. ; Count, mean, min, max. | Mean rounded to 2 decimals.
+C1-3 | hyp | Resample with replacement many times. ; Mean of each resample. ; Take the 2.5th and 97.5th percentiles. | The CI contains the sample mean.
+C1-4 | abtest,hyp | Compute both rates and the pooled rate. ; Standard error with the pooled rate. ; z and two-sided p. | Small p means a real difference.
+C1-22 | hyp | p-hat = successes / n. ; SE = sqrt(p(1-p)/n). ; p-hat +- 1.96 SE. | Interval inside 0..1.
+C1-23 | abtest | Decide the baseline rate and the smallest effect to detect. ; Use the sample size formula. ; Round up. | Smaller effect needs more users.
+C1-30 | abtest | Bonferroni: p <= alpha/m. ; BH: sort p, find the largest rank with p <= rank/m*alpha, reject up to it. | BH rejects at least as many as Bonferroni.
+C2-5 | metrics | For each threshold predict 1 if score >= threshold. ; Compute TP, FP, FN. ; Precision and recall (guard zero). | Higher threshold, lower recall.
+C2-6 | metrics | Count TP, FP, FN. ; Precision, recall, F1. | Guard against zero division.
+C2-7 | metrics | Compare every positive with every negative. ; Count wins; ties count half. ; Divide by the number of pairs. | 0.5 means random.
+C2-30 | regress | Errors = y - yhat. ; MAE, RMSE from the errors. ; R2 = 1 - SSE/SST. | Perfect predictions give R2 1.
+C3-8 | regress | Add a column of ones for the intercept. ; Solve least squares. ; Return slope and intercept. | Exact line gives exact numbers.
+C3-9 | regress | Add a bias column. ; Repeat: p = sigmoid(Xw), w -= lr * X^T (p - y)/n. | Weights separate the classes.
+C3-10 | unsup | Start with first k points as centres. ; Assign each point to the nearest centre. ; Move centres to the cluster means; repeat. | Sorted centres.
+C3-30 | regress | Build X^T X + alpha I. ; Solve with X^T y. | Bigger alpha shrinks weights.
+C3-31 | unsup | Centre the data. ; SVD. ; Ratio = S0^2 / sum(S^2); loadings = first row of Vt. | Collinear data gives ratio 1.
+C4-11 | leak | Compute mean and std from TRAIN only. ; Apply to train and test. | Test is not used for statistics.
+C4-12 | leak,eda | Compute medians per group from TRAIN. ; Fill missing test values with them. ; Fallback for unseen groups. | Input rows unchanged.
+C5-13 | eda | Filter done orders for revenue. ; Revenue by category and customer. ; Cancel rate over all orders. | State every denominator.
+C5-24 | eda | Q1, Q3, IQR. ; Fences at Q1 - 1.5 IQR and Q3 + 1.5 IQR. ; Flag outside points. | Quartile method must be stated.
+C5-25 | eda,null | Count missing per column. ; Percent of rows. ; Sort by the worst. | Percent between 0 and 100.
+C5-30 | eda | Forecast each day from the previous window values. ; Absolute error against the actual. ; Average. | Uses only past values.
+C6-14 | leak | Shuffle the indexes with a seed. ; Slice train, validation, test. | Disjoint and complete.
+C6-15 | leak | Shuffle once. ; Deal into k folds. ; Each fold is validation once. | Sizes differ by at most 1.
+C6-16 | leak | Fit polynomials of increasing degree. ; Compare train error with test error. | Train error falls, test error rises when overfit.
+C6-17 | metrics | Recall for each class. ; Average them. | Always-0 model scores 0.5.
+C6-18 | leak | Correlate every feature with the target. ; Flag very high absolute correlation. | A near-perfect feature is suspicious.
+C6-19 | metrics | Try each distinct score as threshold. ; Compute F1. ; Keep the best (smallest on ties). | Tune on validation, not test.
+C6-20 | eda,metrics | Group predictions by segment. ; Error rate per segment. ; Ignore tiny segments; sort worst first. | Min count filter.
+C6-21 | leak | Baseline accuracy. ; Shuffle one column, re-predict. ; Importance = accuracy drop. | Irrelevant feature gives about 0.
+C7-26 | prob | Success chance per roll is 1/6. ; Expected tries = 1/p. ; Or simulate. | 6.
+C7-27 | prob | P(no shared birthday) = product of (365 - i)/365. ; Answer = 1 - that. | Complement trick.
+C7-28 | prob | Use Bayes' rule with the base rate. ; P(+) from true and false positives. ; Divide. | Low for rare diseases.
+C7-29 | prob | Count favourable pairs among all valid pairs. ; Condition by restricting the sample first. | Conditional = joint / condition.
+A1-4 | setops,dedupe | Stack the two tables and tag each row with its month. ; Number rows per id with the newest month first (or sort and drop_duplicates keep last). ; Keep one row per id. | 4 customers; Bob has the Feb city.
+A4-17 | groupby,window | Compute the average salary of each department. ; Attach it to every employee row (subquery or transform). ; Keep rows where salary is above it. | Employees without a department never appear.
+A6-31 | lagrun,dates | Order each customer's orders by date. ; Take the previous order date with LAG (or shift). ; Subtract the dates in days. | First order of each customer is NULL.
+A10-47 | window,selfjoin | Number each user's purchases by date. ; Pair purchase 1 with purchase 2 of the same user. ; Keep pairs at most 7 days apart. | Users 1, 4 and 5 qualify; 4 is exactly 7 days.
+A10-48 | cohort,window | Find the first active month per user. ; For each user-month check if last month exists for that user. ; Label new, retained or resurrected and count per month. | Each active user-month is in exactly one bucket.
+B1-7 | hashmap | Keep a dict for values plus recency order. ; On get/put move the key to the most recent end. ; If over capacity pop the oldest. | Capacity 1 evicts on every new key.
+B2-40 | twoptr | Start one pointer at the front of each list. ; Append the smaller value and advance that pointer. ; Append the leftovers. | Output length is n + m and sorted.
+B2-41 | twoptr | Keep a write index for the next non-zero value. ; Copy each non-zero forward. ; Fill the remaining slots with zeros. | Same list object, order of non-zeros kept.
+B2-42 | twoptr,pygotcha | Put one pointer at each end. ; Skip characters that are not letters or digits. ; Compare lower-cased characters and move inward. | Empty and punctuation-only strings are palindromes.
+B3-32 | bigo | Sort the numbers. ; Candidate 1: three largest. Candidate 2: two smallest times the largest. ; Return the bigger candidate. | Negatives can make candidate 2 win.
+B3-33 | hashmap,ties | Count each word. ; Sort by negative count, then word. ; Take the first k. | Equal counts come out alphabetical.
+B5-33 | tree | If the node is empty return None. ; Invert the left and right subtrees. ; Swap them and return the node. | Preorder of the result is the mirror.
+B5-34 | tree,bigo | Reject blocked start or end. ; BFS from the top-left with a step count and a visited set. ; Return the steps when the target is popped, else -1. | Single open cell returns 0.
+C1-31 | eda | Compute both means. ; Sum products of deviations and squared deviations. ; Divide covariance by the product of the spreads; error on zero spread. | Result stays between -1 and 1.
+A3-11 | dates,groupby | Turn each date into its week start (Monday). ; Group by that week start. ; Sum the amounts and sort. | Sunday belongs to the week that began the previous Monday.
+A10-49 | spine,asof | Build a row for every calendar day in the range. ; For each day find the latest reading on or before it. ; Return day and the filled value. | No day is missing; values only change on reading days.
+B2-43 | twoptr | Keep counts of letters in a window. ; Window size minus the most common count must stay <= k. ; Shrink from the left when it breaks. | Answer never exceeds the string length.
+B2-44 | twoptr,prefix | Grow the right edge and add to the sum. ; While sum >= target record length and shrink left. ; Return 0 if never reached. | Only valid because numbers are positive.
+B3-34 | binsearch | Compare mid with the right end. ; If mid is larger the minimum is on the right, else mid or left. ; Stop when lo == hi. | Works for an unrotated list too.
+B5-35 | tree,hashmap | Start with n groups. ; For each connection union the two cities. ; Each successful union lowers the count. | Transitive links count.
+B5-36 | tree,bigo | Queue all rotten oranges and count fresh ones. ; Spread one layer per minute. ; If fresh remain, return -1. | Empty grid or no fresh oranges is 0 minutes.
+B5-37 | heap,tree | Build the graph. ; Pop the closest unvisited node from a min-heap. ; Answer is the largest distance, or -1 if a node is unreached. | Weighted shortest path, not BFS.
+B5-38 | tree,hashmap | Each node maps letters to children. ; Mark the end of a word. ; search needs the mark, starts_with does not. | A prefix is not a word until inserted.
+B5-39 | tree,binsearch | Compare p and q with the current node. ; Both smaller go left, both larger go right. ; Otherwise this node is the answer. | A node can be its own ancestor.
+B6-29 | dp,binsearch | Keep the smallest tail for each length. ; For each number find its slot with bisect_left. ; The list length is the answer. | Equal numbers do not extend the sequence.
+B6-30 | dp | First row and column have 1 path. ; Each cell is above plus left. ; Return the last cell. | 1 x n grid has 1 path.
+B6-31 | dp | Compare prefixes of both strings. ; Equal last characters add 1 to the diagonal, else take the better neighbour. ; Return the last cell. | Subsequence is not substring.
+B6-32 | dp | dp[0] is true for the empty prefix. ; dp[i] is true if some split dp[j] and s[j:i] is a word. ; Return dp[n]. | Greedy longest match can fail.
+C1-32 | abtest | Compute row, column and grand totals. ; Expected = row * column / total. ; Sum (obs - exp)^2 / exp. | Identical proportions give 0.
+C1-33 | abtest | Compute each group mean and sample variance. ; Standard error = sqrt(var/n for both groups). ; Divide the mean difference by it. | Equal groups give 0.
+C1-34 | abtest,metrics | Compute each variant's rate per segment. ; Compute pooled rates. ; Check whether segment winners differ from the pooled winner. | Reverse-direction example returns True.
+C2-31 | metrics | Clip each probability. ; Add y*log(p) + (1-y)*log(1-p). ; Negate the average. | 0.5 everywhere gives 0.693.
+C2-32 | metrics | Take the first k recommendations. ; Count how many are relevant. ; Divide by k and by the number of relevant items. | k larger than the list still divides by k.
+C6-31 | leak | Group indices by class. ; Shuffle each group with the seed and cut. ; Combine and keep train and test disjoint. | Class ratio matches in both parts.
+C6-32 | unsup | Compute gini for parent and both children. ; Weight children by size. ; Gain = parent minus weighted children. | Perfect split of 50/50 gives 0.5.
+C6-33 | unsup | Compute distance to every training point. ; Take the k nearest. ; Majority vote; tie goes to the smallest label. | k = 1 follows the nearest point.
+A11-50 | index | Run EXPLAIN QUERY PLAN on the query: it SCANs. ; Index the column used in WHERE. ; Re-read the plan: it should SEARCH. | Plan says SEARCH ... USING INDEX (customer_id=?).
+A11-51 | index | Equality column goes first (customer_id). ; Range / ORDER BY column goes second (order_date). ; Check the plan has no TEMP B-TREE. | Plan shows (customer_id=? AND order_date>?).
+A11-52 | index | List every column the query touches. ; Filters first, selected columns last. ; Plan must say COVERING INDEX. | USING COVERING INDEX with (customer_id=? AND status=?).
+A11-53 | index | See why strftime(order_date) blocks the index. ; Turn the month into a half-open date range. ; Re-check the plan. | SEARCH idx_date (order_date>? AND order_date<?).
+A11-54 | joins,null | Take all customers. ; Anti-join to orders on customer_id. ; Count unmatched customers per city. | 2,000 customers never ordered, split over the six cities.
+A11-55 | window,groupby | Filter status = done. ; Sum revenue per (category, product). ; Rank within category and keep 3. | 5 categories x 3 rows = 15 rows.
+A11-56 | window,groupby | Group done orders by month. ; Apply a 3-row window over the months. ; Round to 2 decimals. | First month avg3 equals its revenue; 24 months.
+A12-57 | scale,vector | Get the amount column as an array. ; np.select for the discount percent. ; Compute net and group by status. | Three statuses; no apply(axis=1).
+A12-58 | scale | Merge orders with the 500-row products table. ; Group by category and sum. ; Sort by category. | Five categories; sums add up to total revenue.
+A12-59 | scale,lagrun | Sort by customer, date, order_id. ; groupby diff for the gap in days. ; Drop NaN and aggregate. | One row, 10,000 customers have 2+ orders.
+A12-60 | scale | Sort once by customer, date, order_id. ; drop_duplicates keep last. ; Merge city and sum. | Six city rows.
+W1-1 | listops | Keep first and second as None. ; Skip values equal to either. ; Update first or second as you scan. | [5,5] gives None; negatives work.
+W1-2 | listops | Create a seen set and an output list. ; Append only unseen items. ; Return the list. | Order of first appearance is kept.
+W1-3 | listops,hashmap | Count with Counter. ; Walk the list in order. ; Replace the answer only on a strictly larger count. | Tie goes to the earlier element; empty gives None.
+W1-4 | listops | Put b in a set. ; Walk a in order. ; Keep each common value once. | Result has no duplicates and follows a's order.
+W1-5 | listops | Loop over the items. ; If an item is a list, recurse and extend. ; Otherwise append. | Empty inner lists vanish; strings stay whole.
+W1-6 | listops,hashmap | Count values. ; For each value a in sorted order, find b = target - a. ; Only emit when b >= a and counts allow it. | (x, x) needs two copies; each pair appears once.
+W2-1 | listops | Count characters. ; Scan again in order. ; Return the first index with count 1. | "aabb" gives -1.
+W2-2 | listops | Remove spaces and lower-case both. ; Count letters of each. ; Compare the counts. | Different counts mean not anagrams.
+W2-3 | listops | Split on whitespace. ; Reverse the list. ; Join with one space. | Extra spaces do not appear in the output.
+W3-1 | listops | Walk with enumerate. ; Collect every index that matches. ; Return the list. | Empty list when absent.
+W3-2 | binsearch | Set lo and hi. ; Compare mid with the target. ; Move lo or hi past mid. | Returns -1 on an empty window.
+W4-1 | hashmap,listops | Lower-case and extract letter runs. ; Count them. ; Sort by (-count, word) and slice k. | Ties are alphabetical.
+W4-2 | hashmap,listops | Count values. ; Keep counts greater than n. ; Sort the values. | n = 0 returns every distinct value.
+W4-3 | hashmap,listops | Create a defaultdict of lists. ; Append each item under its category. ; Sort each list. | Every category present, items sorted.
+W5-1 | pythonic | Loop over nums. ; Keep even numbers above t. ; Square the survivors. | Filter on x, square after.
+W5-2 | pythonic | Loop over keys with the index. ; Take the value if the index exists, else None. ; Later duplicates overwrite. | Extra values are ignored.
+W5-3 | pythonic | Use sorted with a key. ; Key is (-score, name). ; Return the new list. | Ties are alphabetical.
+W5-4 | pythonic | Strip each name. ; Filter out empty strings. ; Title-case the rest. | Result is a list, not an iterator.
+W6-1 | numpyb | Convert to an array. ; reshape(rows, -1). ; Flatten with order F and tolist. | Shape is (rows, n/rows).
+W6-2 | numpyb | Sum each row with keepdims. ; Divide, guarding zero sums. ; Return floats. | Rows sum to 1 except all-zero rows.
+W6-3 | numpyb | Build a mask a > cap. ; Copy and assign cap under the mask. ; Count with mask.sum(). | Original array unchanged.
+W6-4 | numpyb | Column min and range via axis=0. ; Subtract and divide by broadcasting. ; Guard zero range. | Constant columns become 0.
+W7-1 | pdbasic | Loop over columns. ; Classify numeric vs text, count non-null and unique. ; Build the table. | 10 rows total; age has 8 non-null.
+W7-2 | pdbasic,descstat | describe the age column. ; Round to 2. ; Reshape to stat/value. | count is 8, not 10.
+W7-3 | pdbasic | Build three boolean masks. ; Combine with &. ; Select id and name. | Missing age is excluded.
+W7-4 | pdbasic | value_counts with normalize. ; Take the top 2. ; Round. | Shares sum to less than 1 for the top 2.
+W7-5 | pdbasic,pivot | crosstab status by city. ; reset_index. ; Remove the columns label. | Counts add up to 10.
+W8-1 | pdbasic,null | Compute the age median. ; fillna with a dict. ; Select columns. | No missing values left.
+W8-2 | pdbasic | Strip and lower-case. ; replace m and f with full words. ; Title-case. | Missing stays missing.
+W8-3 | pdbasic | Strip the rupee sign and commas. ; to_numeric with coerce. ; Return id and number. | n/a and missing become NaN.
+W8-4 | pdbasic | map with the dict. ; fillna Other. ; Return id and label. | Status X becomes Other.
+W8-5 | pdbasic | Write a function of a row. ; Check Minor first, then Metro adult. ; apply axis=1. | Missing age lands in Other.
+W9-1 | descstat | Compute the mean. ; Median from the sorted list. ; Variance from squared deviations. | Sample std needs n >= 2.
+W9-2 | descstat | Sort. ; pos = (n-1)*q/100 and interpolate. ; Guard the last index. | Matches numpy.percentile.
+W9-3 | descstat | Mean and population std. ; z = (x - mean)/std. ; Collect indices with | z
+W9-4 | descstat,pdbasic | Drop the id column. ; corr(). ; Round and reshape. | Diagonal is 1.
+W9-5 | prob,descstat | List all pairs. ; Count pairs where both are red. ; Divide and round. | Matches C(r,2)/C(n,2).
+W10-1 | abbasic,groupby | Group by grp. ; Count users and sum conversions. ; Compute the percentage. | A 25.0, B 37.5.
+W10-2 | abbasic | Compute both rates in percent. ; Absolute and relative difference. ; Pick the winner. | Zero base rate gives None.
+W10-3 | abbasic | Compute differences. ; Mean and sample std of the differences. ; Divide by the standard error. | Equal differences give None.
+W11-1 | pythonic | Store the balance privately. ; Validate in each method. ; Add property and repr. | Overdraw raises InsufficientFunds.
+W11-2 | pythonic | Call super().__init__. ; Extend annual_pay with super(). ; Sum polymorphically. | Manager adds the bonus once.
+W11-3 | listops,pythonic | Make an iterator. ; Take n items with islice. ; Yield until empty. | Works on count().
+W11-4 | pythonic | Write the wrapper. ; Count calls on the wrapper. ; Apply wraps. | Name and doc are kept.
+W11-5 | pythonic | Put the division in try. ; Catch each error. ; Log in finally. | finally runs every time.
+W11-6 | pythonic | Parse with json.loads. ; Recurse with a prefix. ; Keep lists as values. | Empty dict adds nothing.
+W11-7 | pythonic | Write the pattern with named groups. ; Iterate with finditer. ; Convert to ints. | 2024-13-45 is rejected.
+W11-8 | pythonic | Match exactly ten digits. ; Use a function in re.sub. ; Keep the last four. | 12-digit runs are untouched.
+W11-9 | pythonic | Use DictReader. ; Skip bad amounts. ; Sum per category. | Empty file gives {}.
+W11-10 | pythonic | Deep copy the config. ; Apply the changes. ; Return the copy. | Editing the copy leaves the original.
+W11-11 | pythonic | Loop over positional dicts. ; Apply keyword extras last. ; Return the new dict. | Inputs are unchanged.
+B2-45 | listops | Keep a deque of indices. ; Pop smaller values from the back. ; Read the front per window. | Front is the maximum.
+B6-33 | listops | Choose an unused item. ; Recurse. ; Undo the choice. | n! results.
+B6-34 | listops | Sort candidates. ; Recurse with a start index. ; Stop when too large. | No duplicate orderings.
+B6-35 | listops | Handle a leading zero. ; Add the one-digit and two-digit ways. ; Roll two values. | '06' is 0.
+C4-13 | pythonic | Map category to index. ; Build zero rows. ; Set the matching column. | Unseen gives all zeros.
+C4-14 | pythonic | Loop over folds. ; Compute means on the other folds. ; Encode the held-out rows. | A row never sees its own label.
+C6-34 | descstat | Sort distinct x. ; Try midpoints. ; Keep the lowest weighted Gini. | Perfect split gives 0.
+A13-1 | order | Replace DATE_TRUNC with strftime. ; Group by the month. ; Order. | One row per month.
+A13-2 | order | Use julianday. ; Subtract. ; Cast to integer. | Whole days.
+A13-3 | order | Replace ILIKE with LIKE. ; Use SUBSTR. ; Concatenate with ||. | Names are capitalised.
+A13-4 | order | Order the rows. ; Use LIMIT with OFFSET. ; Skip two, take three. | Rows 3 to 5.
+A13-5 | order | Number rows in a subquery. ; Filter rn = 1. ; Order. | One row per department.
+A13-6 | order | Sort in a subquery. ; group_concat the names. ; Count with CASE. | Names are alphabetical.
+D6-1 | order | LAG the previous step. ; Divide. ; Round. | Payment 70.0 then 57.1.
+A13-7 | order | Replace IFNULL with COALESCE. ; Replace IF with CASE. ; Order. | Null referee becomes 0.
+A13-8 | order | Replace LEN with LENGTH. ; Replace ISNULL with COALESCE. ; Move TOP to LIMIT. | Three rows.
+A13-9 | order | Use strftime for the month. ; Cast to integer. ; Group and count. | Months are numbers.
+A13-10 | order | Force decimal division. ; Round. ; Order. | Not integer-truncated.
+A13-11 | order | Use date with a modifier. ; Add seven days. ; Order. | One row per order.
+A13-12 | order | Write a recursive CTE. ; Stop at five. ; Square it. | Five rows.
+C3-12 | listops | Sort by distance. ; Take k. ; Vote with a tie rule. | Ties follow the nearest.
+C5-5 | descstat | Compute DCG. ; Compute the ideal DCG. ; Divide. | Perfect order gives 1.0.
+C5-6 | listops | Build item vectors. ; Score unseen items by cosine. ; Sort and cut. | Seen items are excluded.
