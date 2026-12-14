@@ -1,0 +1,26 @@
+# Data Interview Prep Workspace
+
+A browser-only practice app for data analyst and data scientist technical interviews (under 5 years of experience): SQL, pandas, Python DSA, data-science code and written product / ML cases. 297 questions.
+
+SQL runs on sql.js (SQLite) and Python/pandas on Pyodide, both bundled in this repo, so nothing leaves your browser.
+
+## Use it
+Open the GitHub Pages site (Settings > Pages > Deploy from branch `main`, folder `/ (root)`). Progress is saved in your browser. Use **Progress > Export** to back it up or move it to another device.
+
+## Features
+- Check solutions for SQL, pandas and Python, with query-plan and run-time checks on large tables
+- Visual walkthrough and prerequisite notes for every question
+- Timed mock rounds and spaced review
+- Written cases with a rubric and keyword check
+- **Report issue** on any question: flags are saved in your progress export
+
+## Rebuild from source
+```
+cd src
+python3 build.py        # needs pandas and numpy; writes data.json
+python3 - <<'PY'
+d=open('data.json').read().replace('</','<\\/'); s=open('template.html').read()
+open('../index.html','w').write(s.replace('/*__DATA__*/null',d))
+PY
+```
+`src/content*.py` hold the questions, `src/lessons.py` the notes, `src/plans.txt` the step plans. `tests/` has the Pyodide and browser checks.
