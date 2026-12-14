@@ -175,7 +175,7 @@ print('ALIASFREE',sum(1 for q in out if q.get('alias_free') and q['part'] in 'AW
 for q in out:
     if q['part'] in 'AO' and q['id'][:3] in ('A11','A12'): print(q['id'],q['expected']['cols'],len(q['expected']['rows']),q['expected']['rows'][:3])
 import lessons_all
-DMAP={'D1':['diagnose','pct'],'D2':['abtest','hyp'],'D3':['incrementality','abtest'],'D4':['abtest','unitecon'],'D5':['leak','regress'],'D6':['pct','groupby'],'D7':['unitecon','diagnose'],'D8':['didcausal','abtest'],'D9':['forecast'],'D10':['dashboard'],'D11':['ltvattr','incrementality']}
+DMAP={'D1':['diagnose','pct'],'D2':['abtest','hyp'],'D3':['incrementality','abtest'],'D4':['abtest','unitecon'],'D5':['leak','regress'],'D6':['pct','groupby'],'D7':['unitecon','diagnose'],'D8':['didcausal','abtest'],'D9':['forecast'],'D10':['dashboard'],'D11':['ltvattr','incrementality'],'D13':['unitecon','diagnose'],'D12':['diagnose'],'D14':['diagnose'],'D15':['diagnose']}
 from lesson_engine import build_all
 L=build_all()
 PL={}
