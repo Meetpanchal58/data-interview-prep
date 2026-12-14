@@ -61,3 +61,15 @@ def relabel(qs):
         for i,q in enumerate(L2):
             r=i/max(1,n-1)
             q['level']='E' if r<e else ('M' if r<mid else 'A')
+
+LC_LEVEL={121:'E',215:'M',347:'M',238:'M',11:'M',15:'M',3:'M',33:'M',34:'M',155:'M',322:'M',21:'E',153:'M',300:'M',1143:'M',39:'M'}
+MANUAL={'C1-2':'E','A14-12':'M'}
+for _i in range(1,25): MANUAL['A14-%d'%_i]='E' if _i in (1,2,5,7) else ('A' if _i in (8,13,20,21,22,24) else 'M')
+_relabel0=relabel
+def relabel(qs):
+    _relabel0(qs)
+    import re as _re
+    for q in qs:
+        m=_re.match(r'LC (\d+)',q.get('src','') or '')
+        if q['part']=='B' and m and int(m.group(1)) in LC_LEVEL: q['level']=LC_LEVEL[int(m.group(1))]
+        if q['id'] in MANUAL: q['level']=MANUAL[q['id']]

@@ -615,7 +615,7 @@ TOPICS["D11"]=("D",TOPICS["D11"][1],6,TOPICS["D11"][3],TOPICS["D11"][4])
 
 from content16 import QS16
 QUESTIONS.extend(QS16)
-TOPICS["D13"]=("D","India e-commerce and fintech cases",30,["Decompose the metric before guessing causes.","Judge by incremental profit, not revenue or orders.","Use real arithmetic: cost, benefit, break-even, payback."],["Quoting orders instead of margin.","Ignoring selection and cannibalisation.","No decision rule or test."])
+TOPICS["D13"]=("D","India e-commerce and fintech cases",29,["Decompose the metric before guessing causes.","Judge by incremental profit, not revenue or orders.","Use real arithmetic: cost, benefit, break-even, payback."],["Quoting orders instead of margin.","Ignoring selection and cannibalisation.","No decision rule or test."])
 
 from content17 import QS17
 QUESTIONS.extend(QS17)
@@ -625,9 +625,12 @@ TOPICS["D15"]=("D","BI and data modelling",8,["Start from the decision.","Define
 
 from content18 import QS18
 QUESTIONS.extend(QS18)
-TOPICS["C9"]=("C","ML and forecasting from scratch",12,["Split on impurity; K-means alternates assign and update.","Gradient of log-loss is mean((p-y)x).","Out-of-fold encoding avoids leakage.","Beat naive and seasonal naive first; MASE is scale-free."],["Leaky target encoding.","Contiguous folds on sorted data.","MAPE with zeros."])
-TOPICS["C10"]=("C","Experiment statistics",10,["Bayesian probability of being better; non-parametric tests.","Delta method for ratio metrics.","BH for many metrics.","MDE scales with 1/sqrt(n); CUPED cuts variance."],["Peeking.","Sample ratio mismatch ignored.","Session-level ratio errors."])
+TOPICS["C9"]=("C","ML and forecasting from scratch",10,["Split on impurity; K-means alternates assign and update.","Gradient of log-loss is mean((p-y)x).","Out-of-fold encoding avoids leakage.","Beat naive and seasonal naive first; MASE is scale-free."],["Leaky target encoding.","Contiguous folds on sorted data.","MAPE with zeros."])
+TOPICS["C10"]=("C","Experiment statistics",6,["Bayesian probability of being better; non-parametric tests.","Delta method for ratio metrics.","BH for many metrics.","MDE scales with 1/sqrt(n); CUPED cuts variance."],["Peeking.","Sample ratio mismatch ignored.","Session-level ratio errors."])
 
 from content19 import TABLES19, QS19
 TABLES.update(TABLES19); QUESTIONS.extend(QS19)
 TOPICS["A14"]=("A","Dirty data at 60k rows",24,["List distinct values before grouping text columns.","Normalise dates, case and whitespace first; count what parsing drops.","De-duplicate before joining.","State how NULLs are treated."],["Raw DD/MM/YYYY text sorts wrongly.","Re-loaded rows inflate counts and joins.","NOT LIKE on NULL drops rows."])
+
+REMOVED_DUP={"C10-4","C10-7","C10-8","C10-9","C9-4","C9-5","D13-2"}
+QUESTIONS[:]=[q for q in QUESTIONS if q["id"] not in REMOVED_DUP]
