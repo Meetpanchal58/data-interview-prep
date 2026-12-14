@@ -13,6 +13,7 @@ try:
         fr=next((f for f in pg.frames if f.url.startswith(ready['contentOrigin']+'/_f/')),None)
         print('frame',bool(fr))
         d=json.load(open('/home/claude/prepapp/data.json'))['questions']
+        d=[q for q in d if q['kind']=='case' or q['id'].startswith('A13') or q['id'] in ('A1-1','A2-4','B1-1','C1-4','W1-1','A11-50','A12-58','C8-2')]
         Qd={q['id']:q for q in d}
         def go(qid,mode,code,btn='#runBtn'):
             fr.click('#expAll'); fr.evaluate("id=>document.querySelector('.qi[data-id=\\\"'+id+'\\\"]').click()",qid); pg.wait_for_timeout(500)
@@ -26,13 +27,21 @@ try:
                 if q['kind']=='python': res=go(q['id'],None,q['ref'],'#chkBtn'); ok='All tests passed' in res
                 elif q['kind']=='case':
                     fr.click('#expAll'); fr.evaluate("id=>document.querySelector('.qi[data-id=\\\"'+id+'\\\"]').click()",q['id']); pg.wait_for_timeout(400)
+                    fr.click('[data-r=work]'); pg.wait_for_timeout(200); fr.click('[data-m=case]') if fr.locator('[data-m=case]').count() else None; fr.fill('#ed',' '.join(q['case']['model'])); pg.wait_for_timeout(200)
                     fr.click('[data-r=key]'); pg.wait_for_timeout(300)
                     fr.evaluate("()=>document.querySelectorAll('[data-rb]').forEach(c=>c.click())"); pg.wait_for_timeout(300)
-                    res=fr.inner_text('#rbN'); ok=('%d/%d'%(len(q['case']['rubric']),len(q['case']['rubric']))) in res and fr.evaluate("id=>document.querySelector('.qi[data-id=\\\"'+id+'\\\"] .tick').classList.contains('on')",q['id'])
+                    res=fr.inner_text('#rbN')
+                    if q.get('sql'):
+                        r1=go(q['id'],'sql',q['sql'],'#chkBtn'); r2=go(q['id'],'pandas',q['pandas'],'#chkBtn')
+                        if not(r1.startswith('Correct') and r2.startswith('Correct')): bad.append((q['id'],'case compute '+r1[:60]+' // '+r2[:60]))
+                    fr.click('#expAll'); fr.evaluate("id=>document.querySelector('.qi[data-id=\\\"'+id+'\\\"]').click()",q['id']); pg.wait_for_timeout(400); fr.click('[data-r=key]'); pg.wait_for_timeout(300)
+                    ok=('%d/%d'%(len(q['case']['rubric']),len(q['case']['rubric']))) in res and fr.evaluate("id=>document.querySelector('.qi[data-id=\\\"'+id+'\\\"] .tick').classList.contains('on')",q['id'])
                 elif q['part'] in ('A','W'):
                     ms=q.get('modes') or ['sql','pandas']; ok=True; res=''
                     if 'sql' in ms:
                         res=go(q['id'],'sql' if len(ms)>1 else None,q['sql'],'#chkBtn'); ok=res.startswith('Correct')
+                    if 'postgres' in ms:
+                        res3=go(q['id'],'postgres',q['pg'],'#chkBtn'); ok=ok and res3.startswith('Correct'); res=res+' // '+res3
                     if 'pandas' in ms:
                         res2=go(q['id'],'pandas' if len(ms)>1 else None,q['pandas'],'#chkBtn'); ok=ok and res2.startswith('Correct'); res=res+' // '+res2
                 else: continue

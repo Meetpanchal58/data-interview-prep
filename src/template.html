@@ -528,6 +528,8 @@ const MOCKS={
   cases:{label:'Product case round',desc:'2 written cases (metric drop, experiment), 30 minutes',min:30,spec:[['D',2]]},
   perf:{label:'Performance round',desc:'2 large-table questions (index or vectorise), 25 minutes',min:25,spec:[['A11',1],['A12',1]],topic:true},
   review:{label:'Spaced review',desc:'4 solved questions you have not seen for 3+ days, 30 minutes',min:30,review:true},
+  mixed:{label:'Mixed analyst loop',desc:'4 questions: 1 SQL/pandas, 1 metric-diagnosis case, 1 causal or experiment case, 1 dashboard or stakeholder case, 75 minutes. After each case, answer its follow-up questions out loud.',min:75,spec:[['A',1],['D1',1],['D8',1],['D10',1]]},
+  bizcase:{label:'Business case round',desc:'3 written cases: growth or pricing, forecasting, marketing (LTV, promo), 45 minutes. Answer the follow-ups out loud.',min:45,spec:[['D7',1],['D9',1],['D11',1]]},
   full:{label:'Full technical round',desc:'4 questions (2 SQL/pandas, 1 DSA, 1 data science), 60 minutes',min:60,spec:[['A',2],['B',1],['C',1]]}
 };
 let mockTick=null;
@@ -541,7 +543,7 @@ function mockModalOpen(){
 function mockStart(k){
   const m=MOCKS[k], ids=[];
   if(m.review){ const cut=Date.now()-3*86400000; const due=Q.filter(q=>done[q.id]&&(sat[q.id]||0)<cut).sort((a,b)=>(sat[a.id]||0)-(sat[b.id]||0)).slice(0,12); if(!due.length){ toast('Nothing is due for review yet: solved questions come back after 3 days.'); return; } ids.push(...pickRandom(due,4).map(q=>q.id)); }
-  else   m.spec.forEach(([part,n])=>{ const pool=Q.filter(q=>(m.topic?q.topic===part:q.part===part)&&!ids.includes(q.id)); const fresh=pool.filter(q=>!done[q.id]); ids.push(...pickRandom(fresh.length>=n?fresh:pool,n).map(q=>q.id)); });
+  else   m.spec.forEach(([part,n])=>{ const pool=Q.filter(q=>(/^[A-Z][0-9]/.test(part)?q.topic===part:q.part===part)&&!ids.includes(q.id)); const fresh=pool.filter(q=>!done[q.id]); ids.push(...pickRandom(fresh.length>=n?fresh:pool,n).map(q=>q.id)); });
   S.mock={ids,key:k,start:Date.now(),end:Date.now()+m.min*60000};
   $('#modalRoot').innerHTML=''; $('#mockTimer').style.display=''; $('#mockBtn').textContent='End mock';
   S.right='work'; renderList(); openQ(ids[0],true); mockTimerTick();
@@ -608,6 +610,7 @@ function renderLeft(){
       ${q.kind==='case'&&q.sql?`<div class="card"><b>Part 1: compute (checked automatically)</b>${schemaHtml(q)}<div class="cols">Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Use the SQL or pandas tab, then press Check solution.</div></div><div class="card"><b>Part 2: interpret (self-graded)</b><p style="margin:6px 0 0">Switch to "Your written answer", write what the numbers mean and what you would do, then open the answer key and tick the rubric points. A case counts as solved at 80% of the points.</p></div>`:q.kind==='case'?`<div class="card"><b>How this round works</b><p style="margin:6px 0 0">Write your answer in the right pane as you would say it in the interview (structure first, then numbers). Then open the answer key, compare with the model answer and tick the rubric points you covered.</p></div>`:q.kind==='python'?`<div class="card"><b>Function</b><pre class="code">${esc(q.starter)}</pre><div class="muted">Pure Python. Tests run against <code>${esc(q.func)}</code>.</div></div>`
         :`<div class="card"><b>Input schema</b>${schemaHtml(q)}<b>Output</b><div class="cols">${q.kind==='predict'?'Predict the rows first. The expected output is revealed after you check.':`Columns (in order): ${q.expected.cols.map(c=>`<code>${esc(c)}</code>`).join(', ')}. Assign a DataFrame to <code>result</code> in pandas.`}</div></div>`}
       <details><summary>${q.kind==='case'?'Clarifying questions to ask first':'Edge-case hints'}</summary><ul>${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>
+      ${q.kind==='case'?`<details><summary>Follow-up probes (answer these out loud after your first answer)</summary><ul>${q.case.follow.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></details>`:''}
       ${q.kind==='sql'||(q.kind==='case'&&q.sql)?`<div class="card"><b>${q.perf?'Result the query must return (after your change)':'Expected output preview'}</b>${tableHtml(q.expected.cols,q.expected.rows,8)}</div>`:''}`;
   } else if(S.left==='data'){
     if(q.kind==='python'||!q.tables.length) body=`<div class="card"><h2>No dataset</h2><p class="muted">This question uses no tables: plain Python values, or constants written in the query.</p></div>`;
@@ -735,18 +738,34 @@ const rub=store.get('rub',{});
 function caseKey(q){
   const c=q.case, got=rub[q.id]||[];
   return `<div class="pb">${q.sql?`<div class="card"><b>Reference SQL</b><pre class="code">${esc(q.sql)}</pre><b>Reference pandas</b><pre class="code">${esc(q.pandas)}</pre><b>Expected output</b>${tableHtml(q.expected.cols,q.expected.rows,20)}</div>`:''}<div class="card note"><b>Model answer (say it in this order)</b><ol class="rules">${c.model.map((m,i)=>`<li><span class="n">${i+1}</span>${esc(m)}</li>`).join('')}</ol></div>
-  <div class="card rub"><b>Self-grade: tick what your answer covered</b>${c.rubric.map((r,i)=>`<label><input type="checkbox" data-rb="${i}" ${got.includes(i)?'checked':''}> <span>${esc(r)}</span></label>`).join('')}<div class="muted" id="rbN"></div><button class="btn" id="kwBtn" style="margin-top:8px">Check my written answer for rubric keywords</button><div id="kwOut" class="muted"></div></div>
+  <div class="card rub"><b>Self-grade: tick what your answer covered</b>${c.rubric.map((r,i)=>`<label><input type="checkbox" data-rb="${i}" ${got.includes(i)?'checked':''}> <span>${esc(r)}</span></label>`).join('')}<div class="muted" id="rbN"></div><button class="btn" id="kwBtn" style="margin-top:8px">Check my written answer (hint only)</button><div id="kwOut" class="muted"></div></div>
   <div class="card"><b>Common mistakes</b><ul>${c.mistakes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><b>Likely follow-ups</b><ul>${c.follow.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
 }
+const CASE_STOP=new Set(['computes','compute','reports','report','gives','names','uses','lists','explains','mentions','correctly','states','three','clear','checks','notes','shows','either','their','properly','right','proper','looks','makes','puts','asks','keeps','about','there','which','where','while','these','those','would','should','other','after','before','between','using','within','every','being','points','point','answer','covers']);
+function caseGate(q){ const ans=(codes[codeKey(q,'case')]||'').trim(); const words=ans?ans.split(/\s+/).length:0; const sents=(ans.split(/(?<=[.!?\n])\s+/).filter(x=>x.trim().split(/\s+/).length>=5)).length;
+  const ok=words>=80&&sents>=4; return {ok,words,sents,msg:`You have ${words} words in ${sents} sentences. Write at least 80 words in 4 or more full sentences, the way you would speak it in the interview.`}; }
 function wireCaseKey(q){
-  const upd=()=>{ const n=(rub[q.id]||[]).length, t=q.case.rubric.length; const e=$('#rbN'); if(e) e.textContent=`${n}/${t} points covered. Tick at least ${Math.ceil(t*0.8)} to count as solved.`; };
-  document.querySelectorAll('[data-rb]').forEach(c=>c.onchange=()=>{ const a=rub[q.id]=rub[q.id]||[]; const i=Number(c.dataset.rb), k=a.indexOf(i); if(c.checked&&k<0) a.push(i); if(!c.checked&&k>=0) a.splice(k,1); store.set('rub',rub); upd(); markDone(q, a.length>=Math.ceil(q.case.rubric.length*0.8)); });
+  const upd=()=>{ const n=(rub[q.id]||[]).length, t=q.case.rubric.length; const e=$('#rbN'); if(e) e.textContent=`${n}/${t} points covered. Tick at least ${Math.ceil(t*0.8)} to count as solved. It also needs a written answer of 80+ words (you have ${caseGate(q).words}).`; };
+  document.querySelectorAll('[data-rb]').forEach(c=>c.onchange=()=>{ const a=rub[q.id]=rub[q.id]||[]; const i=Number(c.dataset.rb), k=a.indexOf(i); if(c.checked&&k<0) a.push(i); if(!c.checked&&k>=0) a.splice(k,1); store.set('rub',rub); upd(); const need=a.length>=Math.ceil(q.case.rubric.length*0.8); const g=caseGate(q); if(need&&!g.ok){ toast('Not counted as solved yet: '+g.msg); markDone(q,false); } else markDone(q, need); });
   upd();
   const kb=$('#kwBtn'); if(kb) kb.onclick=()=>{
-    const ans=(codes[codeKey(q,'case')]||'').toLowerCase(); const out=$('#kwOut');
-    if(ans.trim().split(/\s+/).length<15){ out.textContent='Write your answer first (at least a few sentences), then check it.'; return; }
-    const stop=new Set(['computes','compute','reports','report','gives','names','uses','lists','explains','mentions','correctly','states','three','clear','checks','notes','shows','either','their','properly','right','proper','looks','makes','puts','asks','keeps','about','their','there','which','where','while','these','those','would','should','other','after','before','between','using','within','every','being','points','point','answer','covers','mentions','gives','names','states']);
-    out.innerHTML=q.case.rubric.map((r,i)=>{ const w=[...new Set((r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)))]; const hit=w.filter(x=>ans.includes(x.slice(0,Math.max(5,x.length-2)))); const miss=w.filter(x=>!hit.includes(x)); const share=w.length?hit.length/w.length:0; const ok=share>=0.6; const tag=share>=0.6?'&#10003; covered':share>=0.3?'&#9680; partly covered':'&#9675; missing'; return `<div>${tag}: ${esc(r)}${ok||!miss.length?'':`<div class="muted" style="margin-left:16px">Not found in your answer: ${miss.slice(0,6).map(esc).join(', ')}</div>`}</div>`; }).join('')+(()=>{ const n=q.case.rubric.length; return ''; })()+'<div style="margin-top:6px">A point counts as covered when 60% of its key words appear. This is a keyword match only. Judge the quality yourself, then tick the points you really covered.</div>';
+    const out=$('#kwOut'); const g=caseGate(q);
+    if(!g.ok){ out.innerHTML=`<div style="color:var(--bad)"><b>Not a real answer yet.</b> ${g.msg}</div>`; return; }
+    const ans=(codes[codeKey(q,'case')]||'').toLowerCase();
+    const sents=ans.split(/(?<=[.!?\n])\s+/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=5);
+    const stop=CASE_STOP;
+    const wins=sents.map((x,i)=>x+' '+(sents[i+1]||''));
+    const allRubWords=new Set(); q.case.rubric.forEach(r=>(r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)).forEach(x=>allRubWords.add(x)));
+    const toks=ans.match(/[a-z]{3,}/g)||[]; const dens=toks.length?toks.filter(t=>[...allRubWords].some(w=>t.startsWith(w.slice(0,Math.max(5,w.length-2))))).length/toks.length:0;
+    if(dens>0.35){ out.innerHTML='<div style="color:var(--bad)"><b>This looks like a list of rubric words, not an answer.</b> Explain in full sentences what you would do and why. Nothing was credited.</div>'; return; }
+    let covered=0;
+    const rows=q.case.rubric.map(r=>{ const w=[...new Set((r.toLowerCase().match(/[a-z]{5,}/g)||[]).filter(x=>!stop.has(x)))];
+      let best=0, bestHit=[]; wins.forEach(win=>{ const hit=w.filter(x=>win.includes(x.slice(0,Math.max(5,x.length-2)))); const sh=w.length?hit.length/w.length:0; if(sh>best){best=sh;bestHit=hit;} });
+      const needNum=/quantif|number|size|arithmetic|calculat|compute/i.test(r), hasNum=/\d/.test(ans);
+      const ok=best>=0.6 && (!needNum||hasNum); if(ok)covered++;
+      const miss=w.filter(x=>!bestHit.includes(x));
+      return `<div>${ok?'&#10003; evidence found':best>=0.3?'&#9680; weak evidence':'&#9675; no evidence'}: ${esc(r)}${ok?'':`<div class="muted" style="margin-left:16px">${needNum&&!hasNum?'Add actual numbers. ':''}Not found together in one or two sentences: ${miss.slice(0,6).map(esc).join(', ')}</div>`}</div>`; });
+    out.innerHTML=`<div><b>${covered} of ${q.case.rubric.length} rubric points show evidence.</b> This is a hint, not a grade: a point needs its key words together within two sentences, and numbers where the point asks for them. Compare with the model answer and tick only what you truly covered.</div>`+rows.join('');
   };
 }
 function keyHtml(q){
