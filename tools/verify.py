@@ -4,7 +4,7 @@
 usage: python3 tools/verify.py [--site DIR] [--only PREFIX] [--no-adv] [--throttle N]"""
 import json, sys, subprocess, time, os, argparse, threading, http.server, functools
 from playwright.sync_api import sync_playwright
-ap=argparse.ArgumentParser(); ap.add_argument('--site',default='pub'); ap.add_argument('--only',default=''); ap.add_argument('--no-adv',action='store_true'); ap.add_argument('--throttle',type=float,default=1)
+ap=argparse.ArgumentParser(); ap.add_argument('--site',default='pub'); ap.add_argument('--only',default=''); ap.add_argument('--no-adv',action='store_true'); ap.add_argument('--throttle',type=float,default=1); ap.add_argument('--show',action='store_true')
 a=ap.parse_args()
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*x,**k): pass
@@ -25,9 +25,12 @@ with sync_playwright() as p:
         pg.wait_for_function("()=>{const r=document.querySelector('#result');return r&&r.innerText&&!/Running/.test(r.innerText)}",timeout=180000)
         return pg.inner_text('#result')[:300].replace('\n',' | ')
     def expect(qid,mode,code,want_ok,why):
+        # python-kind results start with 'All tests passed'
         global n; n+=1
         try:
-            r=go(qid,mode,code); ok=r.startswith('Correct')
+            r=go(qid,mode,code)
+            if a.show and not want_ok: print('NEG',qid,r[:170])
+            ok=r.startswith('Correct') or r.startswith('All tests passed')
             if ok!=want_ok: bad.append((qid,why,r[:140]))
         except Exception as e: bad.append((qid,why,'EXC '+str(e)[:100]))
     for q in D:
@@ -70,6 +73,20 @@ with sync_playwright() as p:
         if not a.only or 'A8-35'.startswith(a.only):
             expect('A8-35','sql',"WITH c AS (SELECT customer_id, revenue, 1.0*SUM(revenue) OVER (ORDER BY revenue DESC) / SUM(revenue) OVER () AS cum FROM cust_rev) SELECT customer_id, revenue, ROUND(cum,2) AS cum_share FROM c WHERE cum - 1.0*revenue/(SELECT SUM(revenue) FROM cust_rev) < 0.80001",False,'including the customer at exactly 80% must FAIL')
             expect('A8-35','sql',"WITH c AS (SELECT customer_id, revenue, SUM(revenue) OVER (ORDER BY revenue DESC, customer_id) AS cum, SUM(revenue) OVER () AS t FROM cust_rev) SELECT customer_id, revenue, ROUND(1.0*cum/t,2) AS cum_share FROM c WHERE (cum-revenue)*10 < 8*t",True,'integer-boundary solution must PASS')
+    if not a.no_adv and not a.only or a.only.startswith('B'):
+        BRUTE={
+         'B1-1':"def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i+1, len(nums)):\n            if nums[i]+nums[j]==target: return [i,j]\n",
+         'B2-1':"def max_profit(prices):\n    best=0\n    for i in range(len(prices)):\n        for j in range(i+1,len(prices)):\n            best=max(best,prices[j]-prices[i])\n    return best\n",
+         'B2-7':"def max_subarray(nums):\n    best=nums[0]\n    for i in range(len(nums)):\n        s=0\n        for j in range(i,len(nums)):\n            s+=nums[j]; best=max(best,s)\n    return best\n",
+         'B1-4':"def longest_consecutive(nums):\n    best=0\n    for x in nums:\n        if x-1 not in set(nums):\n            y=x\n            while y+1 in set(nums): y+=1\n            best=max(best,y-x+1)\n    return best\n",
+         'B3-13':"def search_rotated(nums, target):\n    return nums.index(target) if target in nums else -1\n",
+         'B4-19':"def daily_temperatures(t):\n    out=[]\n    for i in range(len(t)):\n        d=0\n        for j in range(i+1,len(t)):\n            if t[j]>t[i]: d=j-i; break\n        out.append(d)\n    return out\n",
+         'B6-25':"def climb_stairs(n):\n    return n if n<=2 else climb_stairs(n-1)+climb_stairs(n-2)\n",
+         'B6-29':"def length_of_lis(a):\n    d=[1]*len(a)\n    for i in range(len(a)):\n        for j in range(i):\n            if a[j]<a[i]: d[i]=max(d[i],d[j]+1)\n    return max(d) if d else 0\n",
+        }
+        for qid,code in BRUTE.items():
+            if a.only and not qid.startswith(a.only): continue
+            expect(qid,None,code,False,'brute force must FAIL the large-input check')
     b.close()
 print(f'checked {n} submissions in {time.time()-t0:.0f}s; failures: {len(bad)}')
 for x in bad: print(' ',x)

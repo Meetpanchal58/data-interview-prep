@@ -148,6 +148,26 @@ for q in QUESTIONS:
             exec(q['starter'],ns2); exec(q['tests'],ns2); bad+=1; print('STARTER PASSES',q['id'])
         except Exception: pass
     out.append(q)
+from scale import S as SCALE
+import random as _r2
+def _unit():
+    best=9
+    for _ in range(3):
+        t=time.perf_counter(); s=0
+        for i in range(500000): s+=i
+        best=min(best,time.perf_counter()-t)
+    return best
+UNIT=_unit(); SCALEBAD=0
+for q in out:
+    sp=SCALE.get(q['id'])
+    if not sp or q['part']!='B': continue
+    ns={}; exec(q['ref'],ns); exec('import random\nr=random.Random(7)\nN=%d\n'%sp['N']+sp['setup'],ns)
+    t=time.perf_counter(); o=eval(sp['call'],ns); dt=time.perf_counter()-t
+    val=eval(sp['norm'],{'out':o,'N':sp['N']}); ratio=dt/UNIT
+    fac=sp['factor'] if sp['factor']<1 else max(sp["factor"],math.ceil(ratio*10))
+    q['scale']=dict(sp,factor=fac,expected=json.dumps(val),ref_ratio=round(ratio,2))
+    if fac>400: SCALEBAD+=1; print('SCALESLOW',q['id'],round(ratio,2),'limit',fac)
+print('SCALED',sum(1 for q in out if q.get('scale')),'of',sum(1 for q in out if q['part']=='B'),'unit ms',round(UNIT*1000,1),'SCALESLOW',SCALEBAD)
 print('questions',len(out),'bad',bad+bad_plan)
 print('HIDDEN',len(HID),'identical-to-visible',len(SAME),'skipped',len(HIDSKIP),'NAMEBAD',len(NAMEBAD))
 for x in HIDSKIP[:40]: print('HIDSKIP',x)
