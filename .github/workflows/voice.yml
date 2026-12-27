@@ -31,14 +31,21 @@ jobs:
           pip install -q kokoro-onnx==0.7.0 soundfile
           python render.py ${{ matrix.shard }} 20
       - uses: actions/upload-artifact@v4
-        with: {name: audio-${{ matrix.shard }}, path: out, if-no-files-found: ignore, retention-days: 1}
+        with:
+          name: audio-${{ matrix.shard }}
+          path: out
+          if-no-files-found: ignore
+          retention-days: 1
   collect:
     needs: render
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: {path: out, pattern: audio-*, merge-multiple: true}
+        with:
+          path: out
+          pattern: audio-*
+          merge-multiple: true
       - env:
           TOKEN: ${{ github.token }}
         run: |
