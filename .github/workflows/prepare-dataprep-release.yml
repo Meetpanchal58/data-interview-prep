@@ -1,0 +1,26 @@
+name: Prepare approved DataPrep release
+on:
+  push:
+    branches: [maintenance/dataprep-teaching-upload-20261228]
+    paths: ['.dataprep-upload/READY']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and reconstruct exact deployment package
+        run: |
+          cat .dataprep-upload/part-* > "$RUNNER_TEMP/dataprep.zip"
+          echo '279233d9f1dd212d77776595dd3dd978ce779905736117b55e6c80522bb380c2  '"$RUNNER_TEMP/dataprep.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/dataprep.zip" -d "$RUNNER_TEMP/dataprep"
+          test -s "$RUNNER_TEMP/dataprep/index.html"
+          git fetch origin main
+          git switch -c release/dataprep-teaching-20261228 origin/main
+          cp -a "$RUNNER_TEMP/dataprep/." .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html assets PROGRESS.json README_V2.md COMPLETION_REPORT.md MOTION_UPDATE_REPORT.md TEACHING_UPDATE_REPORT.md
+          git commit -m 'Publish DataPrep V2 teaching and motion upgrade'
+          git push origin release/dataprep-teaching-20261228
